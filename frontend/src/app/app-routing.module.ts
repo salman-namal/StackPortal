@@ -23,6 +23,10 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     children: [
       { path: '', component: DashboardOverviewComponent, pathMatch: 'full' },
+      { path: 'products/create', loadComponent: () => import('./features/products/product-form.component').then(m => m.ProductFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER'] } },
+      { path: 'products/edit/:id', loadComponent: () => import('./features/products/product-form.component').then(m => m.ProductFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER'] } },
+      { path: 'products/view/:id', loadComponent: () => import('./features/products/product-form.component').then(m => m.ProductFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER', 'USER'], readOnly: true } },
+      { path: 'products', loadComponent: () => import('./features/products/products-list.component').then(m => m.ProductsListComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER', 'USER'] } },
       { path: 'users', loadComponent: () => import('./features/users/pages/users-list/dashboard-users.component').then((m) => m.DashboardUsersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN'] } },
       { path: 'tenants/create', loadComponent: () => import('./features/tenants/pages/tenant-form.component').then((m) => m.TenantFormComponent), canActivate: [RoleGuard], data: { roles: ['SUPER_ADMIN'] } },
       { path: 'tenants/edit/:id', loadComponent: () => import('./features/tenants/pages/tenant-form.component').then((m) => m.TenantFormComponent), canActivate: [RoleGuard], data: { roles: ['SUPER_ADMIN'] } },

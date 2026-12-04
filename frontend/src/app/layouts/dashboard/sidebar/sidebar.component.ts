@@ -5,7 +5,7 @@ import { DashboardIconComponent } from '../../../shared/components/dashboard-ico
 import { StackPortalLogoComponent } from '../../../shared/components/stack-portal-logo/stack-portal-logo.component';
 import { AuthService } from '../../../core/services/auth.service';
 
-interface NavigationItem { label: string; icon: 'dashboard' | 'folder' | 'check-square' | 'users' | 'file-chart' | 'bar-chart' | 'calendar' | 'message' | 'settings'; route: string; superAdminOnly?: boolean; }
+interface NavigationItem { label: string; icon: 'dashboard' | 'folder' | 'check-square' | 'users' | 'file-chart' | 'bar-chart' | 'calendar' | 'message' | 'settings'; route: string; superAdminOnly?: boolean; tenantOnly?: boolean; }
 
 @Component({ selector: 'app-dashboard-sidebar', standalone: true, imports: [CommonModule, RouterModule, DashboardIconComponent, StackPortalLogoComponent], templateUrl: './sidebar.component.html', styleUrl: './sidebar.component.scss' })
 export class SidebarComponent {
@@ -18,6 +18,7 @@ export class SidebarComponent {
   @Output() logout = new EventEmitter<void>();
   readonly links: NavigationItem[] = [
     { label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
+    { label: 'Products', icon: 'folder', route: '/dashboard/products', tenantOnly: true },
     { label: 'Projects', icon: 'folder', route: '/upcoming/projects' },
     { label: 'Tasks', icon: 'check-square', route: '/upcoming/tasks' },
     { label: 'Teams', icon: 'users', route: '/upcoming/teams' },
@@ -29,5 +30,5 @@ export class SidebarComponent {
     { label: 'Messages', icon: 'message', route: '/upcoming/messages' },
     { label: 'Settings', icon: 'settings', route: '/upcoming/settings' }
   ];
-  get visibleLinks(): NavigationItem[] { return this.links.filter(link => !link.superAdminOnly || this.auth.hasRole('SUPER_ADMIN')); }
+  get visibleLinks(): NavigationItem[] { return this.links.filter(link => (!link.superAdminOnly || this.auth.hasRole('SUPER_ADMIN')) && (!link.tenantOnly || ['ADMIN', 'MANAGER', 'USER'].some(role => this.auth.hasRole(role)))); }
 }

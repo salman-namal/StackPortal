@@ -1,0 +1,41 @@
+<main class="tenant-page">
+  <header class="page-header"><div><nav><a routerLink="/dashboard/products">Products</a><span>/</span><b>{{ title }}</b></nav><h1>{{ title }}</h1></div>
+    <a class="back-button" routerLink="/dashboard/products">Back to list</a></header>
+  <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
+  <p *ngIf="loading && !error">Loading product…</p>
+  <form *ngIf="!loading" #form="ngForm" (ngSubmit)="save()">
+    <section class="form-card"><header><h2>Product details</h2></header>
+      <fieldset [disabled]="readOnly || saving" class="form-grid">
+        <label>Name<input name="name" [(ngModel)]="product.name" required maxlength="160"></label>
+        <label>Brand<input name="brand" [(ngModel)]="product.brand" required maxlength="100"></label>
+        <label>Model<input name="model" [(ngModel)]="product.model" required maxlength="100"></label>
+        <label>Cash price (PKR)<input type="number" name="price" [(ngModel)]="product.cashPrice" min="0" max="999999999999.99" step="0.01" required></label>
+        <label>Primary category<select name="category" [(ngModel)]="product.categoryId" (ngModelChange)="changeCategory()" required>
+          <option [ngValue]="null">Choose category</option><option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+        </select></label>
+        <label>Additional categories<select multiple name="extras" [(ngModel)]="product.extraCategories">
+          <option *ngFor="let c of categories" [ngValue]="c.id" [disabled]="c.id === product.categoryId">{{ c.name }}</option>
+        </select></label>
+      </fieldset>
+    </section>
+    <section class="form-card"><header><h2>Product photo</h2></header>
+      <img *ngIf="product.photo" [src]="product.photo" [alt]="product.name" width="150">
+      <label *ngIf="!readOnly">Select photo<input type="file" accept="image/png,image/jpeg,image/webp" (change)="photoChanged($event)" [disabled]="saving || readingPhoto"></label>
+      <button *ngIf="product.photo && !readOnly" type="button" (click)="product.photo=null" [disabled]="saving || readingPhoto">Remove photo</button>
+    </section>
+    <section class="form-card"><header><h2>Variations</h2></header>
+      <div *ngFor="let variant of product.variants; index as i" class="form-grid">
+        <label>Option (colour, capacity or size)<input [name]="'option'+i" [(ngModel)]="variant.label" [readonly]="readOnly" maxlength="100" required></label>
+        <label>Cash price (PKR)<input [name]="'price'+i" type="number" [(ngModel)]="variant.cashPrice" [readonly]="readOnly" required min="0" step=".01"></label>
+        <button type="button" *ngIf="variant.barcode" (click)="printLabel(variant.barcode, variant.label)">Print {{ variant.barcode }}</button>
+        <button type="button" *ngIf="!readOnly" (click)="product.variants.splice(i,1)">Remove variation</button>
+      </div>
+      <button type="button" *ngIf="!readOnly" (click)="product.variants.push({label:'',cashPrice:product.cashPrice})">Add variation</button>
+    </section>
+    <section *ngIf="product.barcode" class="form-card"><header><h2>Product label</h2></header>
+      <p>{{ product.sku }} · {{ product.barcode }}</p><button type="button" (click)="printLabel()">Print barcode</button>
+    </section>
+    <footer class="form-footer"><a class="secondary" routerLink="/dashboard/products">{{ readOnly ? 'Back to list' : 'Cancel' }}</a>
+      <button class="primary" *ngIf="!readOnly" [disabled]="form.invalid || saving || readingPhoto" type="submit">Save product</button></footer>
+  </form>
+</main>

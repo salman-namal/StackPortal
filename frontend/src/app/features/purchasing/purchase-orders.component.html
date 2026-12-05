@@ -1,0 +1,42 @@
+<main class="tenant-page">
+  <header class="page-header"><div>
+    <nav *ngIf="page!=='list'"><a routerLink="/dashboard/purchase-orders">Purchase Orders</a></nav>
+    <h1>{{ page==='create' ? 'Create purchase order' : order ? 'Purchase order #'+order.id : 'Purchase Orders' }}</h1>
+  </div><a *ngIf="page==='list'" class="primary" routerLink="/dashboard/purchase-orders/create">Create purchase order</a></header>
+  <p *ngIf="error" class="form-error" role="alert">{{error}}</p>
+  <section *ngIf="page==='list'" class="form-card">
+    <p *ngIf="!orders.length && !busy && !error">No purchase orders yet.</p>
+    <table *ngIf="orders.length"><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Units received</th><th>Total (PKR)</th><th>Status</th></tr></thead>
+      <tbody><tr *ngFor="let o of orders"><td><a [routerLink]="['/dashboard/purchase-orders/view',o.id]">PO #{{o.id}}</a></td><td>{{o.supplier}}</td><td>{{o.orderedAt|date}}</td><td>{{o.received}} / {{o.ordered}}</td><td>{{o.total|number:'1.2-2'}}</td><td>{{o.status}}</td></tr></tbody>
+    </table>
+  </section>
+  <form *ngIf="page==='create'" #draft="ngForm" (ngSubmit)="save()">
+    <fieldset [disabled]="busy" class="form-card">
+      <label>Supplier<input name="supplier" required maxlength="160" [(ngModel)]="supplier"></label>
+      <label>Variant barcode<input name="barcode" [(ngModel)]="barcode" (keydown.enter)="$event.preventDefault();scan()"></label>
+      <button type="button" (click)="scan()" [disabled]="!barcode.trim()">Add item</button>
+      <label><input type="checkbox" name="spot" [(ngModel)]="spot"> Items have arrived — add to stock now</label>
+    </fieldset>
+    <section class="form-card" *ngFor="let l of lines; index as i">
+      <h2>{{l.description}}</h2><small>{{l.barcode}}</small>
+      <div class="form-grid"><label>Quantity<input required type="number" min="1" max="1000" [name]="'qty'+i" [(ngModel)]="l.quantity" [disabled]="busy"></label>
+      <label>Unit cost (PKR)<input required type="number" min="0" step="0.01" [name]="'cost'+i" [(ngModel)]="l.cost" [disabled]="busy"></label></div>
+      <label *ngIf="spot && l.mode!=='QUANTITY'">{{hint(l.mode)}}<textarea required [name]="'ids'+i" [(ngModel)]="l.identifiers" [disabled]="busy"></textarea></label>
+      <button type="button" [disabled]="busy" (click)="lines.splice(i,1)">Remove item</button>
+    </section>
+    <footer class="form-footer"><button class="primary" type="submit" [disabled]="busy || draft.invalid || !lines.length || barcode.trim()">{{spot?'Save and add to stock':'Place order'}}</button></footer>
+  </form>
+  <ng-container *ngIf="order as o">
+    <section class="form-card"><h2>{{o.supplier}}</h2><p>{{o.status}} · {{o.received}} of {{o.ordered}} received · PKR {{o.total|number:'1.2-2'}}</p>
+      <table><thead><tr><th>Item</th><th>Unit cost</th><th>Ordered</th><th>Received</th><th>Outstanding</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let l of o.lines"><td>{{l.description}}<br><small>{{l.barcode}}</small></td><td>{{l.cost}}</td><td>{{l.quantity}}</td><td>{{l.received}}</td><td>{{l.quantity-l.received}}</td>
+      <td><button *ngIf="l.received<l.quantity" [disabled]="busy" (click)="startArrival(l)">Post arrival</button></td></tr></tbody></table>
+    </section>
+    <form *ngIf="arrival as a" class="form-card" #receipt="ngForm" (ngSubmit)="postArrival()">
+      <h2>Arrival · {{a.line.description}}</h2><label>Quantity arriving<input type="number" required min="1" [max]="a.line.quantity-a.line.received" name="arrived" [(ngModel)]="a.quantity" [disabled]="busy"></label>
+      <label *ngIf="a.line.mode!=='QUANTITY'">{{hint(a.line.mode)}}<textarea name="identifiers" required [(ngModel)]="a.identifiers" [disabled]="busy"></textarea></label>
+      <footer><button class="secondary" type="button" [disabled]="busy" (click)="arrival=undefined">Cancel</button>
+      <button class="primary" [disabled]="busy || receipt.invalid">Add to stock</button></footer>
+    </form>
+  </ng-container>
+</main>

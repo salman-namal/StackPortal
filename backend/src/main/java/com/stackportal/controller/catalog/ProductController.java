@@ -24,6 +24,8 @@ public class ProductController {
     private static final String MANAGE = "hasAnyRole('ADMIN','MANAGER')";
     private static final String SUMMARY = """
         SELECT p.id, p.name, p.brand, p.model, p.version, c.name AS category,
+               (SELECT count(*) FROM stock_unit u JOIN product_variant sv ON sv.id=u.variant_id
+                WHERE sv.product_id=p.id AND u.status='AVAILABLE') AS available,
                p.primary_category_id AS "categoryId", v.cash_price AS "cashPrice", v.barcode, v.sku
         FROM product p JOIN category c ON c.id=p.primary_category_id
         JOIN product_variant v ON v.product_id=p.id AND v.attributes='{}'::jsonb

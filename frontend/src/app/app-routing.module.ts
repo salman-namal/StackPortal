@@ -23,6 +23,9 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     children: [
       { path: '', component: DashboardOverviewComponent, pathMatch: 'full' },
+      { path: 'purchase-orders/create', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'create' } },
+      { path: 'purchase-orders/view/:id', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'detail' } },
+      { path: 'purchase-orders', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'list' } },
       { path: 'products/create', loadComponent: () => import('./features/products/product-form.component').then(m => m.ProductFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER'] } },
       { path: 'products/edit/:id', loadComponent: () => import('./features/products/product-form.component').then(m => m.ProductFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER'] } },
       { path: 'products/view/:id', loadComponent: () => import('./features/products/product-form.component').then(m => m.ProductFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN', 'MANAGER', 'USER'], readOnly: true } },

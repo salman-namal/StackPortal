@@ -22,7 +22,7 @@ import { ProductsService } from './products.service';
 })
 export class ProductsListComponent implements OnInit, OnDestroy {
   columns = [{key:'name',label:'Product'}, {key:'category',label:'Category'}, {key:'brand',label:'Brand'},
-    {key:'model',label:'Model'}, {key:'sku',label:'SKU'}, {key:'cashPrice',label:'Price (PKR)'}];
+    {key:'model',label:'Model'}, {key:'sku',label:'SKU'}, {key:'available',label:'Available stock'}, {key:'cashPrice',label:'Price (PKR)'}];
   actions: DataTableAction[] = [{key:'view',label:'View',icon:'visibility'}];
   canManage: boolean;
   rows: Record<string, unknown>[] = [];

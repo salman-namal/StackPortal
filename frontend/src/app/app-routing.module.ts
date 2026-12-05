@@ -23,6 +23,7 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     children: [
       { path: '', component: DashboardOverviewComponent, pathMatch: 'full' },
+      { path: 'purchase-orders/import', loadComponent: () => import('./features/purchasing/stock-import.component').then(m => m.StockImportComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'purchase-orders/create', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'create' } },
       { path: 'purchase-orders/view/:id', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'detail' } },
       { path: 'purchase-orders', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'list' } },

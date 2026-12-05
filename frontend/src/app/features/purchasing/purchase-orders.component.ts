@@ -20,7 +20,7 @@ interface Summary {
 }
 interface Variant { barcode:string; description:string; mode:string; }
 interface Line extends Variant { id:number; quantity:number; received:number; cost:number; }
-interface Order extends Summary { lines:Line[]; }
+interface Order extends Summary { lines:Line[]; invoices?:{invoice:string;date:string}[]; }
 interface Draft extends Variant { quantity:number; cost:number|null; identifiers:string; key:string; }
 @Component({
   standalone:true, imports:[CommonModule,FormsModule,RouterLink],

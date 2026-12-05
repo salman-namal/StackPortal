@@ -2,7 +2,7 @@
   <header class="page-header"><div>
     <nav *ngIf="page!=='list'"><a routerLink="/dashboard/purchase-orders">Purchase Orders</a></nav>
     <h1>{{ page==='create' ? 'Create purchase order' : order ? 'Purchase order #'+order.id : 'Purchase Orders' }}</h1>
-  </div><a *ngIf="page==='list'" class="primary" routerLink="/dashboard/purchase-orders/create">Create purchase order</a></header>
+  </div><a *ngIf="page==='list'" routerLink="/dashboard/purchase-orders/import">Import Excel stock</a><a *ngIf="page==='list'" class="primary" routerLink="/dashboard/purchase-orders/create">Create purchase order</a></header>
   <p *ngIf="error" class="form-error" role="alert">{{error}}</p>
   <section *ngIf="page==='list'" class="form-card">
     <p *ngIf="!orders.length && !busy && !error">No purchase orders yet.</p>
@@ -27,7 +27,7 @@
     <footer class="form-footer"><button class="primary" type="submit" [disabled]="busy || draft.invalid || !lines.length || barcode.trim()">{{spot?'Save and add to stock':'Place order'}}</button></footer>
   </form>
   <ng-container *ngIf="order as o">
-    <section class="form-card"><h2>{{o.supplier}}</h2><p>{{o.status}} · {{o.received}} of {{o.ordered}} received · PKR {{o.total|number:'1.2-2'}}</p>
+    <section class="form-card"><h2>{{o.supplier}}</h2><p *ngFor="let i of o.invoices">Invoice {{i.invoice}} · {{i.date}}</p><p>{{o.status}} · {{o.received}} of {{o.ordered}} received · PKR {{o.total|number:'1.2-2'}}</p>
       <table><thead><tr><th>Item</th><th>Unit cost</th><th>Ordered</th><th>Received</th><th>Outstanding</th><th></th></tr></thead>
       <tbody><tr *ngFor="let l of o.lines"><td>{{l.description}}<br><small>{{l.barcode}}</small></td><td>{{l.cost}}</td><td>{{l.quantity}}</td><td>{{l.received}}</td><td>{{l.quantity-l.received}}</td>
       <td><button *ngIf="l.received<l.quantity" [disabled]="busy" (click)="startArrival(l)">Post arrival</button></td></tr></tbody></table>

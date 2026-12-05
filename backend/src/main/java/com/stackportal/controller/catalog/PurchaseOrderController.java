@@ -76,6 +76,7 @@ public class PurchaseOrderController {
             FROM purchase_order_line l JOIN product_variant v ON v.id=l.variant_id
             WHERE l.order_id=? ORDER BY l.id
             """, id));
+        result.put("invoices",db.queryForList("SELECT invoice,purchase_date AS date FROM stock_import WHERE order_id=? ORDER BY id",id));
         return result;
     }
 

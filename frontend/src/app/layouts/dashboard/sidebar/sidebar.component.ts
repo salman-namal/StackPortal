@@ -16,12 +16,15 @@ export class SidebarComponent {
   @Output() close = new EventEmitter<void>();
   @Output() collapse = new EventEmitter<void>();
   @Output() logout = new EventEmitter<void>();
-  readonly links: NavigationItem[] = [
-    { label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
-    { label: 'Supplier Stores', icon: 'folder', route: '/dashboard/stores', purchasingOnly: true },
+  readonly inventoryLinks: NavigationItem[] = [
     { label: 'Categories', icon: 'folder', route: '/dashboard/categories', purchasingOnly: true },
     { label: 'Purchase Orders', icon: 'folder', route: '/dashboard/purchase-orders', purchasingOnly: true },
     { label: 'Products', icon: 'folder', route: '/dashboard/products', tenantOnly: true },
+  ];
+  get visibleInventory(): NavigationItem[] { return this.inventoryLinks.filter(link => this.canSee(link)); }
+  readonly links: NavigationItem[] = [
+    { label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
+    { label: 'Supplier Stores', icon: 'folder', route: '/dashboard/stores', purchasingOnly: true },
     { label: 'Projects', icon: 'folder', route: '/upcoming/projects' },
     { label: 'Tasks', icon: 'check-square', route: '/upcoming/tasks' },
     { label: 'Teams', icon: 'users', route: '/upcoming/teams' },
@@ -33,5 +36,6 @@ export class SidebarComponent {
     { label: 'Messages', icon: 'message', route: '/upcoming/messages' },
     { label: 'Settings', icon: 'settings', route: '/upcoming/settings' }
   ];
-  get visibleLinks(): NavigationItem[] { return this.links.filter(link => (!link.purchasingOnly || this.auth.hasRole('ADMIN') || this.auth.hasRole('MANAGER')) && (!link.superAdminOnly || this.auth.hasRole('SUPER_ADMIN')) && (!link.tenantOnly || ['ADMIN', 'MANAGER', 'USER'].some(role => this.auth.hasRole(role)))); }
+  get visibleLinks(): NavigationItem[] { return this.links.filter(link => this.canSee(link)); }
+  private canSee(link: NavigationItem): boolean { return (!link.purchasingOnly || this.auth.hasRole('ADMIN') || this.auth.hasRole('MANAGER')) && (!link.superAdminOnly || this.auth.hasRole('SUPER_ADMIN')) && (!link.tenantOnly || ['ADMIN', 'MANAGER', 'USER'].some(role => this.auth.hasRole(role))); }
 }

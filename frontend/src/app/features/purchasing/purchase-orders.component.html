@@ -12,7 +12,8 @@
   </section>
   <form *ngIf="page==='create'" #draft="ngForm" (ngSubmit)="save()">
     <fieldset [disabled]="busy" class="form-card">
-      <label>Supplier<input name="supplier" required maxlength="160" [(ngModel)]="supplier"></label>
+      <label>Supplier<select name="supplier" required [(ngModel)]="supplier"><option value="">Select store</option><option *ngFor="let s of stores" [value]="s.name">{{s.name}}</option></select></label>
+      <a routerLink="/dashboard/stores">Manage supplier stores</a>
       <label>Variant barcode<input name="barcode" [(ngModel)]="barcode" (keydown.enter)="$event.preventDefault();scan()"></label>
       <button type="button" (click)="scan()" [disabled]="!barcode.trim()">Add item</button>
       <label><input type="checkbox" name="spot" [(ngModel)]="spot"> Items have arrived — add to stock now</label>

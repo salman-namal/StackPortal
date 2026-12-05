@@ -33,6 +33,7 @@ export class PurchaseOrdersComponent implements OnInit {
   page:'list'|'create'|'detail' = 'list';
   orders:Summary[] = [];
   order?:Order;
+  stores:{name:string}[]=[];
   supplier=''; barcode=''; lines:Draft[]=[]; spot=false;
   busy=false; error='';
   arrival?:{line:Line; quantity:number; identifiers:string; key:string};
@@ -41,6 +42,7 @@ export class PurchaseOrdersComponent implements OnInit {
   ngOnInit() {
     this.page=this.route.snapshot.data['page'];
     this.run(async () => {
+      if (this.page==='create') this.stores=await firstValueFrom(this.http.get<{name:string}[]>(appConfig.apiBaseUrl+'/directory/stores'));
       if (this.page==='list') this.orders=await firstValueFrom(this.http.get<Summary[]>(this.url));
       if (this.page==='detail') this.order=await firstValueFrom(this.http.get<Order>(this.url+'/'+this.route.snapshot.paramMap.get('id')));
     });

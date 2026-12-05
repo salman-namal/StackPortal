@@ -17,8 +17,8 @@ interface Result {orderId:number;rows:number;units:number;variations:number}
  <p>Fill Entries using Examples as a guide. Use one row per tracked unit. Limit 1,000 units per import.</p>
  <label>Purchase order<select [(ngModel)]="orderId" (ngModelChange)="selectOrder()"><option [ngValue]="null">New supplier delivery</option>
  <option *ngFor="let o of orders" [ngValue]="o.id">PO #{{o.id}} · {{o.supplier}}</option></select></label>
- <label>Supplier<input [(ngModel)]="supplier" [disabled]="orderId!==null" (ngModelChange)="reset()"></label>
- <label>Supplier invoice<input [(ngModel)]="invoice" (ngModelChange)="reset()"></label>
+ <label>Supplier<select [(ngModel)]="supplier" [disabled]="orderId!==null" (ngModelChange)="reset()"><option value="">Select store</option><option *ngFor="let s of stores" [value]="s.name">{{s.name}}</option></select></label>
+ <a routerLink="/dashboard/stores">Manage supplier stores</a><label>Supplier invoice<input [(ngModel)]="invoice" (ngModelChange)="reset()"></label>
  <label>Purchase date<input type="date" [(ngModel)]="date" (ngModelChange)="reset()"></label>
  <label>Excel workbook<input type="file" accept=".xlsx" (change)="choose($event)"></label>
  <button [disabled]="!file || !supplier.trim() || !invoice.trim() || !date" (click)="preview()">Preview import</button>
@@ -28,10 +28,10 @@ interface Result {orderId:number;rows:number;units:number;variations:number}
 })
 export class StockImportComponent implements OnInit {
  readonly api=appConfig.apiBaseUrl;
- orders:Summary[]=[]; orderId:number|null=null; supplier='';invoice='';date='';file?:File;
+ stores:{name:string}[]=[]; orders:Summary[]=[]; orderId:number|null=null; supplier='';invoice='';date='';file?:File;
  result?:Result; busy=false;error=''; private batch?:object;
  constructor(private http:HttpClient,private router:Router){}
- ngOnInit(){this.run(async()=>{this.orders=(await firstValueFrom(this.http.get<Summary[]>(this.api+'/purchase-orders'))).filter(o=>o.status!=='Complete');});}
+ ngOnInit(){this.run(async()=>{this.stores=await firstValueFrom(this.http.get<{name:string}[]>(this.api+'/directory/stores'));this.orders=(await firstValueFrom(this.http.get<Summary[]>(this.api+'/purchase-orders'))).filter(o=>o.status!=='Complete');});}
  reset(){this.result=undefined;this.batch=undefined;this.error='';}
  selectOrder(){this.supplier=this.orders.find(o=>o.id===this.orderId)?.supplier||'';this.reset();}
  choose(e:Event){this.file=(e.target as HTMLInputElement).files?.[0];this.reset();}

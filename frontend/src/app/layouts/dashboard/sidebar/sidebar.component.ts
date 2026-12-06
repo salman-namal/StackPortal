@@ -18,13 +18,13 @@ export class SidebarComponent {
   @Output() logout = new EventEmitter<void>();
   readonly inventoryLinks: NavigationItem[] = [
     { label: 'Categories', icon: 'folder', route: '/dashboard/categories', purchasingOnly: true },
+    { label: 'Supplier Stores', icon: 'folder', route: '/dashboard/stores', purchasingOnly: true },
     { label: 'Purchase Orders', icon: 'folder', route: '/dashboard/purchase-orders', purchasingOnly: true },
     { label: 'Products', icon: 'folder', route: '/dashboard/products', tenantOnly: true },
   ];
   get visibleInventory(): NavigationItem[] { return this.inventoryLinks.filter(link => this.canSee(link)); }
   readonly links: NavigationItem[] = [
     { label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
-    { label: 'Supplier Stores', icon: 'folder', route: '/dashboard/stores', purchasingOnly: true },
     { label: 'Projects', icon: 'folder', route: '/upcoming/projects' },
     { label: 'Tasks', icon: 'check-square', route: '/upcoming/tasks' },
     { label: 'Teams', icon: 'users', route: '/upcoming/teams' },

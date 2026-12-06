@@ -24,7 +24,10 @@ const routes: Routes = [
     children: [
       { path: '', component: DashboardOverviewComponent, pathMatch: 'full' },
       { path: 'purchase-orders/import', loadComponent: () => import('./features/purchasing/stock-import.component').then(m => m.StockImportComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
-      { path: 'stores', loadComponent: () => import('./features/purchasing/directory.component').then(m => m.DirectoryComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], kind: 'stores' } },
+      { path: 'stores/create', loadComponent: () => import('./features/purchasing/supplier-store-form.component').then(m => m.SupplierStoreFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
+      { path: 'stores/edit/:id', loadComponent: () => import('./features/purchasing/supplier-store-form.component').then(m => m.SupplierStoreFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
+      { path: 'stores/view/:id', loadComponent: () => import('./features/purchasing/supplier-store-form.component').then(m => m.SupplierStoreFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], readOnly: true } },
+      { path: 'stores', loadComponent: () => import('./features/purchasing/supplier-stores-list.component').then(m => m.SupplierStoresListComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'categories', loadComponent: () => import('./features/purchasing/directory.component').then(m => m.DirectoryComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], kind: 'categories' } },
       { path: 'purchase-orders/create', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'create' } },
       { path: 'purchase-orders/view/:id', loadComponent: () => import('./features/purchasing/purchase-orders.component').then(m => m.PurchaseOrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'detail' } },

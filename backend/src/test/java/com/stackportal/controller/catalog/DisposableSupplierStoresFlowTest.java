@@ -44,6 +44,28 @@ class DisposableSupplierStoresFlowTest {
                 assertThat(db.queryForObject("SELECT count(*) FROM supplier_store", Integer.class)).isEqualTo(2);
                 api.removeStore(free);
                 assertThat(db.queryForObject("SELECT count(*) FROM supplier_store", Integer.class)).isEqualTo(1);
+
+                long category = ((Number) api.addCategory(new DirectoryController.Category("Test Category", "Category description")).get("id")).longValue();
+                assertThat(api.category(category).get("code")).isEqualTo("CAT-" + String.format("%06d", category));
+                assertThat(db.queryForObject("SELECT tracking_mode FROM category WHERE id=?", String.class, category)).isEqualTo("QUANTITY");
+                api.editCategory(category, new DirectoryController.Category("Updated Category", "Updated description"));
+                assertThat(db.queryForObject("SELECT description FROM category WHERE id=?", String.class, category)).isEqualTo("Updated description");
+                assertThat(db.queryForObject("SELECT tracking_mode FROM category WHERE id=?", String.class, category)).isEqualTo("QUANTITY");
+                assertThat(db.queryForObject("SELECT tracking_mode FROM category WHERE name='Phone'", String.class)).isEqualTo("IMEI");
+                db.update("INSERT INTO product(name,brand,model,primary_category_id) VALUES(?,?,?,?)", "Category product", "Brand", "Model", category);
+                long product = db.queryForObject("SELECT id FROM product WHERE name='Category product'", Long.class);
+                db.update("INSERT INTO product_variant(product_id,sku,barcode,cash_price) VALUES(?,?,?,?)", product, "cat-test-sku", "cat-test-barcode", 1);
+                assertThat(api.category(category).get("productCount")).isEqualTo(1L);
+                var products = new ProductController(source).list("", 0, 10, category, "id", "desc");
+                assertThat((List<?>) products.get("rows")).hasSize(1);
+                assertThat(api.categoryOptions()).extracting(option -> option.get("id")).contains(category);
+                long freeCategoryOne = ((Number) api.addCategory(new DirectoryController.Category("Free One", "")).get("id")).longValue();
+                long freeCategoryTwo = ((Number) api.addCategory(new DirectoryController.Category("Free Two", "")).get("id")).longValue();
+                api.removeCategories(new DirectoryController.CategoryIds(List.of(freeCategoryOne, freeCategoryTwo)));
+                assertThat(db.queryForObject("SELECT count(*) FROM category WHERE id IN (?,?)", Integer.class, freeCategoryOne, freeCategoryTwo)).isZero();
+                assertThatThrownBy(() -> api.removeCategories(new DirectoryController.CategoryIds(List.of(category, 1L))))
+                    .isInstanceOf(ApiException.class).hasMessageContaining("Updated Category");
+                assertThat(db.queryForObject("SELECT count(*) FROM product WHERE id=?", Integer.class, product)).isEqualTo(1);
             } finally {
                 TenantContext.clear();
             }

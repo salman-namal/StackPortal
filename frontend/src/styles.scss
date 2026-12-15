@@ -67,6 +67,67 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Shared tenant/POS select control. Native selects retain platform keyboard
+   navigation and type-ahead while matching the tenant form input treatment. */
+.dashboard-shell select:not([multiple]) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 42px 0 13px;
+  border: 1px solid var(--auth-border);
+  border-radius: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--auth-input-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23586d94' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 13px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  color: var(--auth-text);
+  font: inherit;
+  line-height: 1.25;
+  outline: none;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.dashboard-shell select:not([multiple]):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--auth-input-focus-border) 55%, var(--auth-border));
+}
+
+.dashboard-shell select:not([multiple]):focus {
+  border-color: var(--auth-input-focus-border);
+  box-shadow: 0 0 0 3px var(--auth-ring);
+}
+
+.dashboard-shell select:not([multiple]).is-invalid,
+.dashboard-shell select:not([multiple]).ng-invalid.ng-touched {
+  border-color: var(--auth-error);
+}
+
+.dashboard-shell select:not([multiple]).is-invalid:focus,
+.dashboard-shell select:not([multiple]).ng-invalid.ng-touched:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--auth-error) 18%, transparent);
+}
+
+.dashboard-shell select:not([multiple]):disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  background-color: color-mix(in srgb, var(--auth-input-bg) 70%, var(--auth-border));
+}
+
+/* Option styling is deliberately light: browser-native panels keep the same
+   width and keyboard behavior while receiving readable spacing and selection. */
+.dashboard-shell select:not([multiple]) option {
+  padding: 10px 13px;
+  background: var(--auth-input-bg);
+  color: var(--auth-text);
+}
+
+.dashboard-shell select:not([multiple]) option:checked {
+  background: var(--auth-primary-gradient);
+  color: #fff;
+}
+
 /* Common Auth Form Elements */
 .auth-form {
   display: flex;

@@ -1,10 +1,28 @@
-<aside class="sidebar" [class.open]="open" [class.collapsed]="collapsed">
+<aside class="sidebar" [class.open]="open" [class.collapsed]="collapsed" [class.tenant-sidebar]="isTenantUser">
   <div class="brand">
     <app-stack-portal-logo [compact]="collapsed" /><span class="brand-name">Stack Portal</span>
     <button class="mobile-close" (click)="close.emit()" aria-label="Close menu"><app-dashboard-icon name="x" /></button>
   </div>
   <nav>
-    <a *ngFor="let link of visibleLinks" [routerLink]="link.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.route === '/dashboard' }" [attr.data-tooltip]="link.label" [attr.aria-label]="link.label" (click)="close.emit()"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span></a>
+    <a *ngFor="let link of visibleWorkspace" [routerLink]="link.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.route === '/dashboard' }" [attr.data-tooltip]="link.label" [attr.aria-label]="link.label" (click)="close.emit()"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span></a>
+    <details *ngIf="visibleInventory.length" class="inventory">
+      <summary aria-label="Inventory Management" title="Inventory Management"><app-dashboard-icon name="folder" /><span class="nav-label">Inventory Management</span></summary>
+      <div class="inventory-links">
+        <a *ngFor="let item of visibleInventory" [routerLink]="item.route" routerLinkActive="active" (click)="close.emit()">{{ item.label }}</a>
+      </div>
+    </details>
+    <section *ngIf="visibleOperations.length" class="nav-group" aria-label="Operations">
+      <span class="nav-group-label">Operations</span>
+      <button *ngFor="let link of visibleOperations" class="nav-link disabled" type="button" disabled [attr.data-tooltip]="link.label + ' — Coming soon'" [attr.aria-label]="link.label + ' — Coming soon'"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span><small>Soon</small></button>
+    </section>
+    <section *ngIf="visibleAdministration.length" class="nav-group" aria-label="Administration">
+      <span class="nav-group-label">Administration</span>
+      <ng-container *ngFor="let link of visibleAdministration">
+        <a *ngIf="!link.comingSoon" [routerLink]="link.route" routerLinkActive="active" [attr.data-tooltip]="link.label" [attr.aria-label]="link.label" (click)="close.emit()"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span></a>
+        <button *ngIf="link.comingSoon" class="nav-link disabled" type="button" disabled [attr.data-tooltip]="link.label + ' — Coming soon'" [attr.aria-label]="link.label + ' — Coming soon'"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span><small>Soon</small></button>
+      </ng-container>
+    </section>
+    <a *ngIf="canSee(tenantManagement)" [routerLink]="tenantManagement.route" routerLinkActive="active" [attr.data-tooltip]="tenantManagement.label" [attr.aria-label]="tenantManagement.label" (click)="close.emit()"><app-dashboard-icon [name]="tenantManagement.icon" /><span class="nav-label">{{ tenantManagement.label }}</span></a>
   </nav>
   <div class="sidebar-bottom">
     <div class="user-mini"><span class="avatar">{{ userName.slice(0, 1) }}</span><span class="user-details"><strong>{{ userName }}</strong><small>Workspace owner</small></span></div>

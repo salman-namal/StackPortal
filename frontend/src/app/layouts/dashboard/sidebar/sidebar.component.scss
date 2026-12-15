@@ -8,6 +8,20 @@
 .inventory summary:hover { background: var(--dashboard-hover); color: var(--dashboard-text); }
 .inventory summary app-dashboard-icon { width: 20px; height: 20px; flex: 0 0 20px; }
 .inventory-links { margin-left: 20px; border-left: 1px solid var(--dashboard-border); padding-left: 4px; }
+.nav-group { display: grid; gap: 5px; margin-top: 10px; }
+.nav-group-label { padding: 0 12px; color: var(--dashboard-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nav-link { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 11px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--dashboard-muted); font: inherit; font-size: 14px; text-align: left; }
+.nav-link app-dashboard-icon { width: 20px; height: 20px; flex: 0 0 20px; }
+.nav-link.disabled { cursor: not-allowed; opacity: .55; }
+.nav-link small { margin-left: auto; font-size: 10px; white-space: nowrap; }
+.tenant-sidebar nav { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.tenant-sidebar nav > *,.tenant-sidebar .nav-group,.tenant-sidebar .inventory-links { min-width: 0; max-width: 100%; }
+.tenant-sidebar .nav-link { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.tenant-sidebar .nav-link .nav-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.tenant-sidebar .nav-link small { flex: 0 0 auto; margin-left: auto; padding: 2px 5px; border: 1px solid currentColor; border-radius: 999px; font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: .02em; }
+.tenant-sidebar .inventory-links a { box-sizing: border-box; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@media(min-width:701px) { .sidebar.collapsed .nav-group-label,.sidebar.collapsed .nav-link .nav-label,.sidebar.collapsed .nav-link small { width: 0; opacity: 0; pointer-events: none; } .sidebar.collapsed .nav-link { justify-content: center; padding-inline: 0; } .sidebar.collapsed .nav-link::after { position: absolute; left: calc(100% + 12px); content: attr(data-tooltip); padding: 7px 9px; border: 1px solid var(--dashboard-border); border-radius: 7px; background: var(--dashboard-surface); color: var(--dashboard-text); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateX(-4px); box-shadow: 0 10px 24px rgba(0,0,0,.18); transition: opacity .15s ease,transform .15s ease; } }
+@media(max-width:700px) { .sidebar.collapsed .nav-group-label,.sidebar.collapsed .nav-link .nav-label,.sidebar.collapsed .nav-link small { width: auto; opacity: 1; pointer-events: auto; } .sidebar.collapsed .nav-link { justify-content: flex-start; padding-inline: 12px; } }
 @media(min-width:701px) {
   .sidebar.collapsed .inventory summary { justify-content: center; gap: 0; padding-inline: 0; }
   .sidebar.collapsed .inventory summary::after { display: none; }

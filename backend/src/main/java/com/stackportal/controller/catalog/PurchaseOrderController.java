@@ -84,6 +84,9 @@ public class PurchaseOrderController {
     public Map<String,Object> create(@Valid @RequestBody Order order) {
         TenantContext.requireTenantId();
         return tx.execute(status -> {
+            var matchingStores = db.queryForList("SELECT active FROM supplier_store WHERE lower(name)=lower(?)", Boolean.class, order.supplier().trim());
+            if (!matchingStores.isEmpty() && !Boolean.TRUE.equals(matchingStores.get(0)))
+                throw conflict("This supplier store is inactive and cannot be selected for a new purchase order");
             String body = mapper.valueToTree(order).toString();
             var ids = db.queryForList("""
                 INSERT INTO purchase_order(supplier,request_key,request_body) VALUES(?,?,?::jsonb)

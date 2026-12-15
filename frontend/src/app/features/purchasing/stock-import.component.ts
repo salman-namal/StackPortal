@@ -28,10 +28,10 @@ interface Result {orderId:number;rows:number;units:number;variations:number}
 })
 export class StockImportComponent implements OnInit {
  readonly api=appConfig.apiBaseUrl;
- stores:{name:string}[]=[]; orders:Summary[]=[]; orderId:number|null=null; supplier='';invoice='';date='';file?:File;
+ stores:{id:number;name:string;code:string}[]=[]; orders:Summary[]=[]; orderId:number|null=null; supplier='';invoice='';date='';file?:File;
  result?:Result; busy=false;error=''; private batch?:object;
  constructor(private http:HttpClient,private router:Router){}
- ngOnInit(){this.run(async()=>{this.stores=await firstValueFrom(this.http.get<{name:string}[]>(this.api+'/directory/stores'));this.orders=(await firstValueFrom(this.http.get<Summary[]>(this.api+'/purchase-orders'))).filter(o=>o.status!=='Complete');});}
+ ngOnInit(){this.run(async()=>{this.stores=await firstValueFrom(this.http.get<{id:number;name:string;code:string}[]>(this.api+'/directory/stores/options'));this.orders=(await firstValueFrom(this.http.get<Summary[]>(this.api+'/purchase-orders'))).filter(o=>o.status!=='Complete');});}
  reset(){this.result=undefined;this.batch=undefined;this.error='';}
  selectOrder(){this.supplier=this.orders.find(o=>o.id===this.orderId)?.supplier||'';this.reset();}
  choose(e:Event){this.file=(e.target as HTMLInputElement).files?.[0];this.reset();}

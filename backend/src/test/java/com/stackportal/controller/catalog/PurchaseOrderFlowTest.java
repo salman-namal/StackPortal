@@ -43,6 +43,8 @@ class PurchaseOrderFlowTest {
             assertThat(count(db)).isZero();
             var first = arrival("123456789000001,123456789000006","123456789000002","123456789000003");
             assertThat(api.receive(id,line,first).get("status")).isEqualTo("Partial");
+            assertThat(db.queryForObject("SELECT count(*) FROM stock_unit WHERE status='AVAILABLE'", Integer.class)).isEqualTo(3);
+            assertThat(db.queryForObject("SELECT quantity-received FROM purchase_order_line WHERE id=?", Integer.class, line)).isEqualTo(2);
             api.receive(id,line,first);
             assertThat(count(db)).isEqualTo(3);
             assertThatThrownBy(()->api.receive(id,line,arrival("123456789000004","123456789000006"))).isInstanceOf(ApiException.class);

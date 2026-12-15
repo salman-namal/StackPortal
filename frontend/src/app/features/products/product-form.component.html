@@ -1,41 +1,68 @@
-<main class="tenant-page">
-  <header class="page-header"><div><nav><a routerLink="/dashboard/products">Products</a><span>/</span><b>{{ title }}</b></nav><h1>{{ title }}</h1></div>
-    <a class="back-button" routerLink="/dashboard/products">Back to list</a></header>
-  <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
-  <p *ngIf="loading && !error">Loading product…</p>
-  <form *ngIf="!loading" #form="ngForm" (ngSubmit)="save()">
-    <section class="form-card"><header><h2>Product details</h2></header>
-      <fieldset [disabled]="readOnly || saving" class="form-grid">
-        <label>Name<input name="name" [(ngModel)]="product.name" required maxlength="160"></label>
-        <label>Brand<input name="brand" [(ngModel)]="product.brand" required maxlength="100"></label>
-        <label>Model<input name="model" [(ngModel)]="product.model" required maxlength="100"></label>
-        <label>Cash price (PKR)<input type="number" name="price" [(ngModel)]="product.cashPrice" min="0" max="999999999999.99" step="0.01" required></label>
-        <label>Primary category<select name="category" [(ngModel)]="product.categoryId" (ngModelChange)="changeCategory()" required>
-          <option [ngValue]="null">Choose category</option><option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
-        </select></label>
-        <label>Additional categories<select multiple name="extras" [(ngModel)]="product.extraCategories">
-          <option *ngFor="let c of categories" [ngValue]="c.id" [disabled]="c.id === product.categoryId">{{ c.name }}</option>
-        </select></label>
-      </fieldset>
+<main *ngIf="readOnly; else productEditor" class="tenant-page product-view-page">
+  <header class="page-header">
+    <div><nav><a routerLink="/dashboard/products">Inventory Management / Products</a><span>/</span><b>View</b></nav><h1>Product Details</h1><p>Review product information, photos, and sellable variations.</p></div>
+    <a class="secondary" routerLink="/dashboard/products">Back to Products</a>
+  </header>
+  <p *ngIf="error" class="form-error">{{error}}</p>
+  <section *ngIf="loading" class="loading-panel">Loading product...</section>
+  <ng-container *ngIf="!loading">
+    <div class="product-top-grid">
+      <section class="form-card"><header><div><h2>Product Details</h2><p>Shared by all variations of this product.</p></div></header>
+        <div class="read-only-grid">
+          <div class="read-only-field"><span>Product Name</span><strong>{{product.name}}</strong></div>
+          <div class="read-only-field"><span>Category</span><strong>{{selectedCategory || '—'}}</strong></div>
+          <div class="read-only-field"><span>Brand</span><strong>{{product.brand}}</strong></div>
+          <div class="read-only-field"><span>Model</span><strong>{{product.model}}</strong></div>
+          <div class="read-only-field"><span>Short Name</span><strong>{{product.shortName}}</strong></div>
+          <div class="read-only-field description"><span>Description</span><strong>{{product.description || 'No description provided.'}}</strong></div>
+        </div>
+      </section>
+
+      <section class="form-card gallery-card view-gallery"><header><div><h2>Photo Gallery</h2><p>{{product.photos.length ? product.photos.length + ' photo' + (product.photos.length === 1 ? '' : 's') : 'No photos added'}}</p></div></header>
+        <div class="cover-preview" [class.empty]="!galleryPhoto">
+          <img *ngIf="galleryPhoto" [src]="galleryPhoto" [alt]="product.name + ' photo ' + (galleryIndex + 1)">
+          <span *ngIf="!galleryPhoto">No product photos yet</span><b *ngIf="coverPhoto && galleryIndex === 0">Cover</b>
+          <button *ngIf="product.photos.length > 1" type="button" class="gallery-arrow previous" (click)="previousPhoto()" aria-label="Previous photo">‹</button>
+          <button *ngIf="product.photos.length > 1" type="button" class="gallery-arrow next" (click)="nextPhoto()" aria-label="Next photo">›</button>
+        </div>
+        <div class="photo-strip" *ngIf="product.photos.length > 1">
+          <button *ngFor="let photo of product.photos; index as i" type="button" class="thumbnail" [class.selected]="i === galleryIndex" (click)="previewPhoto(i)"><img [src]="photo" [alt]="'Product photo ' + (i + 1)"></button>
+        </div>
+      </section>
+    </div>
+
+    <section class="form-card variations-card view-variations"><header><div><h2>Variations <span class="count-chip">{{product.variations.length}} {{product.variations.length === 1 ? 'item' : 'items'}}</span></h2><p>SKU, barcode, pricing, and current stock.</p></div></header>
+      <div class="variation-table-wrap"><table><thead><tr><th *ngIf="isPhoneCategory">RAM</th><th *ngIf="isPhoneCategory">Storage</th><th *ngIf="!isPhoneCategory">Size / Capacity</th><th>Color</th><th>Unit</th><th>Retail Price</th><th>Sale Price</th><th>SKU / Barcode</th><th>Stock</th></tr></thead>
+        <tbody><tr *ngFor="let v of product.variations"><td *ngIf="isPhoneCategory">{{v.ram || '—'}}</td><td *ngIf="isPhoneCategory">{{v.storage || '—'}}</td><td *ngIf="!isPhoneCategory">{{v.sizeCapacity || 'Default'}}</td><td>{{v.color || '—'}}</td><td>{{v.unitName || '—'}}</td><td>PKR {{v.retailPrice | number:'1.2-2'}}</td><td>{{v.salePrice == null ? '—' : ('PKR ' + (v.salePrice | number:'1.2-2'))}}</td><td><strong>{{v.sku}}</strong><small>{{v.barcode}}</small></td><td><span class="stock-badge" [class.in-stock]="v.available">{{v.available || 0}} · {{v.stockStatus || 'OUT OF STOCK'}}</span></td></tr></tbody>
+      </table></div>
+      <p class="card-note">Stock updates only when a purchase order is received.</p>
     </section>
-    <section class="form-card"><header><h2>Product photo</h2></header>
-      <img *ngIf="product.photo" [src]="product.photo" [alt]="product.name" width="150">
-      <label *ngIf="!readOnly">Select photo<input type="file" accept="image/png,image/jpeg,image/webp" (change)="photoChanged($event)" [disabled]="saving || readingPhoto"></label>
-      <button *ngIf="product.photo && !readOnly" type="button" (click)="product.photo=null" [disabled]="saving || readingPhoto">Remove photo</button>
-    </section>
-    <section class="form-card"><header><h2>Variations</h2></header>
-      <div *ngFor="let variant of product.variants; index as i" class="form-grid">
-        <label>Option (colour, capacity or size)<input [name]="'option'+i" [(ngModel)]="variant.label" [readonly]="readOnly" maxlength="100" required></label>
-        <label>Cash price (PKR)<input [name]="'price'+i" type="number" [(ngModel)]="variant.cashPrice" [readonly]="readOnly" required min="0" step=".01"></label>
-        <button type="button" *ngIf="variant.barcode" (click)="printLabel(variant.barcode, variant.label)">Print {{ variant.barcode }}</button>
-        <button type="button" *ngIf="!readOnly" (click)="product.variants.splice(i,1)">Remove variation</button>
-      </div>
-      <button type="button" *ngIf="!readOnly" (click)="product.variants.push({label:'',cashPrice:product.cashPrice})">Add variation</button>
-    </section>
-    <section *ngIf="product.barcode" class="form-card"><header><h2>Product label</h2></header>
-      <p>{{ product.sku }} · {{ product.barcode }}</p><button type="button" (click)="printLabel()">Print barcode</button>
-    </section>
-    <footer class="form-footer"><a class="secondary" routerLink="/dashboard/products">{{ readOnly ? 'Back to list' : 'Cancel' }}</a>
-      <button class="primary" *ngIf="!readOnly" [disabled]="form.invalid || saving || readingPhoto" type="submit">Save product</button></footer>
-  </form>
+  </ng-container>
 </main>
+
+<ng-template #productEditor>
+  <main class="tenant-page product-page">
+    <header class="page-header product-header">
+      <div><nav><a routerLink="/dashboard/products">Inventory Management / Products</a><span>/</span><b>{{title}}</b></nav><h1>{{title}}</h1><p>Set up the product, photos, and sellable variations.</p></div>
+      <div class="header-actions"><a class="secondary" routerLink="/dashboard/products">Cancel</a><button class="primary" type="submit" form="product-form" [disabled]="saving">{{saving ? 'Saving...' : 'Save Product'}}</button></div>
+    </header>
+    <p *ngIf="error" class="form-error">{{error}}</p>
+    <section *ngIf="loading" class="loading-panel">Loading product...</section>
+    <form *ngIf="!loading" id="product-form" #form="ngForm" (ngSubmit)="save()">
+      <div class="product-top-grid">
+        <section class="form-card details-card"><header><div><h2>Product Details</h2><p>Shared by all variations of this product.</p></div></header>
+          <fieldset [disabled]="saving" class="form-grid product-details-grid">
+            <label><span>Product Name <i>*</i></span><input name="name" [(ngModel)]="product.name" required maxlength="160"></label>
+            <label><span>Category <i>*</i></span><select name="category" [(ngModel)]="product.categoryId" required><option [ngValue]="null">Choose category</option><option *ngFor="let c of categories" [ngValue]="c.id">{{c.name}}</option></select></label>
+            <label><span>Brand <i>*</i></span><input name="brand" [(ngModel)]="product.brand" required maxlength="100"></label>
+            <label><span>Model <i>*</i></span><input name="model" [(ngModel)]="product.model" required maxlength="100"></label>
+            <label><span>Short Name <i>*</i></span><input name="shortName" [(ngModel)]="product.shortName" required maxlength="100"></label>
+            <label>Description <textarea name="description" [(ngModel)]="product.description" maxlength="1000" rows="3" placeholder="Add product notes..."></textarea></label>
+          </fieldset><p class="card-note">One product record for this model; variations contain its sellable options.</p>
+        </section>
+        <section class="form-card gallery-card"><header><div><h2>Photo Gallery</h2><p>Choose a cover photo. Upload up to 3 images.</p></div><span class="count-chip">{{product.photos.length}} of 3</span></header><div class="cover-preview" [class.empty]="!galleryPhoto"><img *ngIf="galleryPhoto" [src]="galleryPhoto" [alt]="product.name + ' photo ' + (galleryIndex + 1)"><span *ngIf="!galleryPhoto">Your cover photo will appear here</span><b *ngIf="coverPhoto && galleryIndex === 0">Cover</b><button *ngIf="galleryPhoto && galleryIndex !== 0" type="button" class="set-cover" (click)="setCover(galleryIndex)">Set as cover</button><button *ngIf="product.photos.length > 1" type="button" class="gallery-arrow previous" (click)="previousPhoto()" aria-label="Previous photo">‹</button><button *ngIf="product.photos.length > 1" type="button" class="gallery-arrow next" (click)="nextPhoto()" aria-label="Next photo">›</button></div><div class="photo-strip" *ngIf="product.photos.length || !readOnly"><button *ngFor="let photo of product.photos; index as i" type="button" class="thumbnail" [class.selected]="i === galleryIndex" (click)="previewPhoto(i)"><img [src]="photo" [alt]="'Product photo ' + (i + 1)"><span *ngIf="i === 0">Cover</span><i (click)="$event.stopPropagation(); removePhoto(i)">×</i></button><label *ngIf="product.photos.length < 3" class="add-photo">+ Add photo<input type="file" multiple accept="image/png,image/jpeg,image/webp" (change)="photoChanged($event)"></label></div><p class="drop-hint">Choose PNG, JPG, or WebP images up to 2 MB.</p></section>
+      </div>
+      <section class="form-card variations-card"><header><div><h2>Variations <span class="count-chip">{{product.variations.length}} {{product.variations.length === 1 ? 'item' : 'items'}}</span></h2><p>Each variation gets its own SKU and barcode.</p></div><button type="button" class="secondary add-variation" (click)="addVariation()">+ Add Variation</button></header><fieldset [disabled]="saving"><div class="variation-head" [class.phone-columns]="isPhoneCategory"><span *ngIf="isPhoneCategory">RAM</span><span *ngIf="isPhoneCategory">Storage</span><span *ngIf="!isPhoneCategory">Size / Capacity</span><span>Color</span><span>Unit</span><span>Retail Price (PKR)</span><span>Sale Price (PKR)</span><span>Stock</span><span></span></div><div *ngFor="let v of product.variations; index as i" class="variation-row" [class.phone-columns]="isPhoneCategory"><label *ngIf="isPhoneCategory"><span>RAM</span><input [name]="'ram' + i" [(ngModel)]="v.ram" maxlength="40" placeholder="e.g. 4 GB"></label><label *ngIf="isPhoneCategory"><span>Storage</span><input [name]="'storage' + i" [(ngModel)]="v.storage" maxlength="55" placeholder="e.g. 128 GB"></label><label *ngIf="!isPhoneCategory"><span>Size / Capacity</span><input [name]="'size' + i" [(ngModel)]="v.sizeCapacity" maxlength="100"></label><label><span>Color</span><input [name]="'color' + i" [(ngModel)]="v.color" maxlength="60"></label><label><span>Unit</span><select [name]="'unit' + i" [(ngModel)]="v.unitId" required><option *ngFor="let u of units" [ngValue]="u.id">{{u.name}} ({{u.shortCode}})</option></select></label><label><span>Retail Price</span><input [name]="'retail' + i" type="number" min="0" step=".01" [(ngModel)]="v.retailPrice" required placeholder="Enter price"></label><label><span>Sale Price</span><input [name]="'sale' + i" type="number" min="0" step=".01" [(ngModel)]="v.salePrice" placeholder="Optional"></label><div class="stock-cell"><span class="stock-pill">{{v.id ? (v.available || 0) : 0}} · {{v.id ? v.stockStatus : 'Out of stock'}}</span><small *ngIf="v.sku">{{v.sku}} · {{v.barcode}}</small></div><button *ngIf="product.variations.length > 1" type="button" class="row-remove" (click)="removeVariation(i)" aria-label="Remove variation">×</button></div></fieldset><p class="card-note">Stock updates only when you receive a purchase order. A simple product keeps its single Default variation.</p></section>
+    </form>
+  </main>
+</ng-template>

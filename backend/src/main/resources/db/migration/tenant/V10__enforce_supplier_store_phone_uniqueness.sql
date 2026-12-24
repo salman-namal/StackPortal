@@ -1,8 +1,15 @@
+ALTER TABLE supplier_store ALTER COLUMN phone DROP NOT NULL;
+
+UPDATE supplier_store
+SET phone = NULL
+WHERE btrim(phone) = '';
+
 CREATE FUNCTION supplier_store_phone_key(value TEXT) RETURNS TEXT
 LANGUAGE sql
 IMMUTABLE
 AS $$
   SELECT CASE
+    WHEN digits = '' THEN NULL
     WHEN digits ~ '^0[0-9]{10}$' THEN '92' || substr(digits, 2)
     ELSE digits
   END
@@ -19,7 +26,7 @@ BEGIN
            string_agg(name, ', ' ORDER BY name) AS stores
     FROM supplier_store
     GROUP BY supplier_store_phone_key(phone)
-    HAVING count(*) > 1
+    HAVING supplier_store_phone_key(phone) IS NOT NULL AND count(*) > 1
   ) duplicates;
 
   IF duplicate_phones IS NOT NULL THEN

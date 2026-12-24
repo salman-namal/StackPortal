@@ -1,97 +1,49 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { appConfig } from '../../core/config/app-config';
+import {CommonModule} from '@angular/common';
+import {Component, OnDestroy, OnInit} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {HttpClient} from '@angular/common/http';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {firstValueFrom} from 'rxjs';
+import {appConfig} from '../../core/config/app-config';
+import {DataTableAction,DataTableActionEvent,DataTableColumn,DataTableComponent,DataTableFilter} from '../../shared/components/data-table/data-table.component';
 
-// Also support showroom LAN installations served over plain HTTP.
-function requestKey(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  const hex = Array.from(bytes, n => n.toString(16).padStart(2,'0')).join('');
-  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
-}
+function requestKey(){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;}
+interface ProductHit {id:number;barcode:string;sku:string;description:string;unitName:string;unitCode:string;purchaseCost:number;mode:string}
+interface OrderLine extends ProductHit {quantity:number;cost:number;discountType:string;discountValue:number;taxName?:string;taxRate?:number;received?:number;lineTotal?:number}
+interface Summary {id:number;poNumber:string;supplier:string;orderedAt:string;expectedDeliveryDate?:string;status:string;ordered:number;received:number;total:number}
+interface Order extends Summary {notes:string;subtotal:number;discountTotal:number;taxTotal:number;orderDiscountType?:string;orderDiscountValue?:number;defaultTaxName?:string;defaultTaxRate?:number;lines:OrderLine[]}
 
-interface Summary {
-  id:number; supplier:string; orderedAt:string; ordered:number; received:number; total:number; status:string;
-}
-interface Variant { barcode:string; description:string; mode:string; }
-interface Line extends Variant { id:number; quantity:number; received:number; cost:number; }
-interface Order extends Summary { lines:Line[]; invoices?:{invoice:string;date:string}[]; }
-interface Draft extends Variant { quantity:number; cost:number|null; identifiers:string; key:string; }
-@Component({
-  standalone:true, imports:[CommonModule,FormsModule,RouterLink],
-  templateUrl:'./purchase-orders.component.html',
-  styleUrls:['../tenants/pages/tenant-form.component.scss','./purchase-orders.component.scss']
-})
-export class PurchaseOrdersComponent implements OnInit {
-  readonly url = appConfig.apiBaseUrl+'/purchase-orders';
-  readonly createKey = requestKey();
-  page:'list'|'create'|'detail' = 'list';
-  orders:Summary[] = [];
-  order?:Order;
-  stores:{id:number;name:string;code:string}[]=[];
-  supplier=''; barcode=''; lines:Draft[]=[]; spot=false;
-  busy=false; error='';
-  arrival?:{line:Line; quantity:number; identifiers:string; key:string};
-
-  constructor(private http:HttpClient,private route:ActivatedRoute,private router:Router) {}
-  ngOnInit() {
-    this.page=this.route.snapshot.data['page'];
-    this.run(async () => {
-      if (this.page==='create') this.stores=await firstValueFrom(this.http.get<{id:number;name:string;code:string}[]>(appConfig.apiBaseUrl+'/directory/stores/options'));
-      if (this.page==='list') this.orders=await firstValueFrom(this.http.get<Summary[]>(this.url));
-      if (this.page==='detail') this.order=await firstValueFrom(this.http.get<Order>(this.url+'/'+this.route.snapshot.paramMap.get('id')));
-    });
-  }
-  async run(task:()=>Promise<void>) {
-    if (this.busy) return;
-    this.busy=true; this.error='';
-    try { await task(); }
-    catch(e) { this.error=(e as {error?:{message?:string}})?.error?.message || 'Could not complete the request. Check your connection and retry.'; }
-    finally { this.busy=false; }
-  }
-  scan() {
-    const barcode=this.barcode.trim();
-    if (!barcode) return;
-    this.run(async () => {
-      const v=await firstValueFrom(this.http.get<Variant>(this.url+'/variant',{params:{barcode}}));
-      const existing=this.lines.find(l=>l.barcode===v.barcode);
-      if (existing) existing.quantity++;
-      else this.lines.push({...v,quantity:1,cost:null,identifiers:'',key:requestKey()});
-      this.barcode='';
-    });
-  }
-  hint(mode:string) {
-    if (mode==='IMEI') return 'One phone per line: IMEI or IMEI1,IMEI2';
-    if (mode==='ENGINE_CHASSIS') return 'One bike per line: engine,chassis';
-    return 'One serial number per line';
-  }
-  items(key:string, quantity:number, text:string) {
-    return {key,quantity,identifiers:text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)};
-  }
-  save() {
-    this.run(async () => {
-      const lines=this.lines.map(l=>({barcode:l.barcode,quantity:l.quantity,cost:l.cost,
-        arrival:this.spot?this.items(l.key,l.quantity,l.identifiers):null}));
-      const saved=await firstValueFrom(this.http.post<Order>(this.url,{key:this.createKey,supplier:this.supplier,lines}));
-      await this.router.navigate(['/dashboard/purchase-orders/view',saved.id]);
-    });
-  }
-  startArrival(line:Line) {
-    this.error='';
-    this.arrival={line,quantity:line.quantity-line.received,identifiers:'',key:requestKey()};
-  }
-  postArrival() {
-    const a=this.arrival, order=this.order;
-    if (!a || !order) return;
-    this.run(async () => {
-      this.order=await firstValueFrom(this.http.post<Order>(this.url+'/'+order.id+'/lines/'+a.line.id+'/arrivals',
-        this.items(a.key,a.quantity,a.identifiers)));
-      this.arrival=undefined;
-    });
-  }
+@Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,DataTableComponent],templateUrl:'./purchase-orders.component.html',styleUrls:['../tenants/pages/tenant-form.component.scss','./purchase-orders.component.scss']})
+export class PurchaseOrdersComponent implements OnInit,OnDestroy {
+  readonly url=appConfig.apiBaseUrl+'/purchase-orders'; page:'list'|'create'|'edit'|'detail'='list'; orders:Summary[]=[]; total=0; order?:Order;
+  selected?:Summary;
+  listPage=0; listSize=10;
+  readonly columns:DataTableColumn[]=[{key:'poNumber',label:'Purchase Order'},{key:'supplier',label:'Supplier'},{key:'orderedAt',label:'Order Date',format:v=>v?new Date(String(v)).toLocaleDateString():''},{key:'expectedDeliveryDate',label:'Expected Delivery',format:v=>v?new Date(String(v)).toLocaleDateString():'—'},{key:'status',label:'Status',badge:true},{key:'received',label:'Received',format:(v,row)=>`${v} / ${row['ordered']}`},{key:'total',label:'Grand Total (PKR)',format:v=>Number(v||0).toLocaleString()}];
+  readonly actions:DataTableAction[]=[{key:'view',label:'View purchase order',icon:'visibility'},{key:'edit',label:'Update purchase order',icon:'edit',visible:r=>String(r['status'])==='DRAFT'},{key:'download',label:'Download purchase order',icon:'download'},{key:'complete',label:'Complete order and post stock',icon:'task_alt',visible:r=>String(r['status'])==='RECEIVED'},{key:'delete',label:'Delete or cancel purchase order',icon:'delete',danger:true,visible:r=>['DRAFT','ORDERED'].includes(String(r['status']))}];
+  readonly statusFilters:DataTableFilter[]=[{key:'status',label:'Status',selected:'',options:[{label:'Draft',value:'DRAFT'},{label:'Ordered',value:'ORDERED'},{label:'Partially Received',value:'PARTIALLY_RECEIVED'},{label:'Received',value:'RECEIVED'},{label:'Completed',value:'COMPLETED'},{label:'Cancelled',value:'CANCELLED'}]}];
+  stores:{id:number;name:string;code:string}[]=[]; supplier=''; orderDate=this.today(); expectedDeliveryDate=''; notes=''; status='DRAFT'; defaultTaxName='GST'; defaultTaxRate=0; orderDiscountType='PERCENTAGE'; orderDiscountValue=0;
+  query=''; statusFilter=''; productQuery=''; hits:ProductHit[]=[]; lines:OrderLine[]=[]; busy=false; error=''; private debounce?:ReturnType<typeof setTimeout>;
+  arrival?:{line:OrderLine;quantity:number;identifiers:string;key:string};
+  constructor(private http:HttpClient,private route:ActivatedRoute,private router:Router){}
+  ngOnInit(){this.page=this.route.snapshot.data['page'];this.load();}
+  ngOnDestroy(){if(this.debounce)clearTimeout(this.debounce);}
+  today(){return new Date().toISOString().slice(0,10)}
+  async load(){await this.run(async()=>{if(this.page==='list'){const r=await firstValueFrom(this.http.get<{total:number;rows:Summary[]}>(this.url,{params:{search:this.query,status:this.statusFilter,page:this.listPage,size:this.listSize}}));this.orders=r.rows;this.total=r.total;this.selected=this.orders[0];}if(this.page==='create'||this.page==='edit')this.stores=await firstValueFrom(this.http.get<{id:number;name:string;code:string}[]>(appConfig.apiBaseUrl+'/directory/stores/options'));if(this.page==='detail'||this.page==='edit'){this.order=await firstValueFrom(this.http.get<Order>(`${this.url}/${this.route.snapshot.paramMap.get('id')}`));if(this.page==='edit')this.populate(this.order);}});}
+  async run(work:()=>Promise<void>){if(this.busy)return;this.busy=true;this.error='';try{await work()}catch(e){this.error=(e as any)?.error?.message||'Could not complete the request.'}finally{this.busy=false}}
+  searchProducts(){if(this.debounce)clearTimeout(this.debounce);this.debounce=setTimeout(()=>this.run(async()=>{const r=await firstValueFrom(this.http.get<{rows:ProductHit[]}>(`${this.url}/products/search`,{params:{q:this.productQuery,page:0,size:20}}));this.hits=r.rows;}),250)}
+  add(hit:ProductHit){const existing=this.lines.find(x=>x.id===hit.id);if(existing)existing.quantity++;else this.lines.push({...hit,quantity:1,cost:Number(hit.purchaseCost||0),discountType:'PERCENTAGE',discountValue:0});this.productQuery='';this.hits=[];}
+  remove(i:number){this.lines.splice(i,1)}
+  calc(line:OrderLine){const gross=Number(line.quantity||0)*Number(line.cost||0);const d=line.discountType==='PERCENTAGE'?gross*Number(line.discountValue||0)/100:Number(line.discountValue||0);const net=Math.max(0,gross-d);const rate=line.taxRate??this.defaultTaxRate;return net+(net*Number(rate||0)/100)}
+  get subtotal(){return this.lines.reduce((n,l)=>n+l.quantity*l.cost,0)} get lineDiscounts(){return this.lines.reduce((n,l)=>n+(l.discountType==='PERCENTAGE'?l.quantity*l.cost*l.discountValue/100:l.discountValue),0)} get overallDiscount(){const base=Math.max(0,this.subtotal-this.lineDiscounts);return this.orderDiscountType==='PERCENTAGE'?base*this.orderDiscountValue/100:this.orderDiscountValue} get grandTotal(){return this.lines.reduce((n,l)=>n+this.calc(l),0)-this.overallDiscount}
+  save(target:'DRAFT'|'ORDERED'){this.run(async()=>{const body={key:requestKey(),supplier:this.supplier,orderDate:this.orderDate,expectedDeliveryDate:this.expectedDeliveryDate||null,notes:this.notes,status:target,orderDiscountType:this.orderDiscountType,orderDiscountValue:this.orderDiscountValue,defaultTaxName:this.defaultTaxName,defaultTaxRate:this.defaultTaxRate,lines:this.lines.map(l=>({barcode:l.barcode,quantity:l.quantity,cost:l.cost,discountType:l.discountType,discountValue:l.discountValue,taxName:l.taxName||null,taxRate:l.taxRate??null,arrival:null}))};const order=await firstValueFrom(this.page==='edit'?this.http.put<Order>(`${this.url}/${this.order!.id}`,body):this.http.post<Order>(this.url,body));await this.router.navigate(['/dashboard/purchase-orders/view',order.id]);});}
+  startArrival(line:OrderLine){this.arrival={line,quantity:Math.max(1,line.quantity-(line.received||0)),identifiers:'',key:requestKey()};}
+  postArrival(){const a=this.arrival;if(!a||!this.order)return;this.run(async()=>{this.order=await firstValueFrom(this.http.post<Order>(`${this.url}/${this.order!.id}/lines/${a.line.id}/arrivals`,{key:a.key,quantity:a.quantity,identifiers:a.identifiers.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}));this.arrival=undefined;});}
+  statusClass(status:string){return status.toLowerCase().replaceAll('_','-');}
+  get totalPages(){return Math.ceil(this.total/this.listSize);}
+  countStatus(status:string){return this.orders.filter(order=>order.status===status).length;}
+  totalUnits(){return this.lines.reduce((total,line)=>total+Number(line.quantity||0),0);}
+  populate(o:Order){this.supplier=o.supplier;this.orderDate=o.orderedAt?.slice(0,10)||this.today();this.expectedDeliveryDate=o.expectedDeliveryDate||'';this.notes=o.notes||'';this.status=o.status;this.defaultTaxName=o.defaultTaxName||'No tax';this.defaultTaxRate=Number(o.defaultTaxRate||0);this.orderDiscountType=o.orderDiscountType||'PERCENTAGE';this.orderDiscountValue=Number(o.orderDiscountValue||0);this.lines=o.lines.map(l=>({...l,quantity:Number(l.quantity),cost:Number(l.cost),discountValue:Number(l.discountValue||0),taxRate:l.taxRate==null?undefined:Number(l.taxRate)}));}
+  download(id:number){this.run(async()=>{const blob=await firstValueFrom(this.http.get(`${this.url}/${id}/pdf`,{responseType:'blob'}));const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=(this.order?.poNumber||`PO-${id}`)+'.pdf';link.click();URL.revokeObjectURL(link.href);});}
+  listAction(event:DataTableActionEvent){const id=Number(event.row['id']);if(event.key==='view')this.router.navigate(['/dashboard/purchase-orders/view',id]);if(event.key==='edit')this.router.navigate(['/dashboard/purchase-orders/edit',id]);if(event.key==='download')this.download(id);if(event.key==='complete'&&confirm(`Complete ${event.row['poNumber']} and post received stock?`))this.run(async()=>{await firstValueFrom(this.http.post(`${this.url}/${id}/complete`,{}));await this.load();});if(event.key==='delete'&&confirm(`Delete or cancel purchase order ${event.row['poNumber']}?`))this.run(async()=>{await firstValueFrom(this.http.delete(`${this.url}/${id}`));await this.load();});}
+  filterStatus(value:string){this.statusFilter=value;this.listPage=0;this.load();}
 }

@@ -17,6 +17,8 @@ export class SidebarComponent {
   @Output() collapse = new EventEmitter<void>();
   @Output() logout = new EventEmitter<void>();
   readonly inventoryLinks: NavigationItem[] = [
+    { label: 'Inventory Dashboard', icon: 'dashboard', route: '/dashboard/inventory', purchasingOnly: true },
+    { label: 'Stock Adjustments', icon: 'folder', route: '/dashboard/inventory/adjustments', purchasingOnly: true },
     { label: 'Categories', icon: 'folder', route: '/dashboard/categories', purchasingOnly: true },
     { label: 'Units', icon: 'folder', route: '/dashboard/units', purchasingOnly: true },
     { label: 'Products', icon: 'folder', route: '/dashboard/products', tenantOnly: true },

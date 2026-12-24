@@ -5,6 +5,7 @@
       <button *ngIf="showCreate" class="create-button" [class.icon-only]="createIconOnly" type="button" (click)="create.emit()" [attr.aria-label]="createButtonText" [title]="createButtonText"><span *ngIf="createIconOnly" class="material-symbols-outlined">add</span><ng-container *ngIf="!createIconOnly">+ {{ createButtonText }}</ng-container></button>
       <button class="refresh-button" [class.icon-only]="refreshIconOnly" type="button" (click)="refresh.emit()" [attr.aria-label]="'Refresh ' + entityName" [title]="'Refresh ' + entityName"><span class="material-symbols-outlined">refresh</span><ng-container *ngIf="!refreshIconOnly">Refresh</ng-container></button>
       <button *ngIf="showBulkDelete && selectionCount" class="bulk-delete-button" type="button" (click)="deleteSelection()"><span class="material-symbols-outlined">delete</span> Delete selected ({{ selectionCount }})</button>
+      <button *ngIf="showBulkDownload && selectionCount" class="refresh-button" type="button" [disabled]="loading" (click)="downloadSelection()"><span class="material-symbols-outlined">download</span> Download selected ({{ selectionCount }})</button>
     </div>
     <div class="filters"><label *ngFor="let filter of filters"><span>{{ filter.label }}</span><select [ngModel]="filter.selected ?? ''" (ngModelChange)="changeFilter(filter, $event)"><option value="">All</option><option *ngFor="let option of filter.options" [value]="option.value">{{ option.label }}</option></select></label></div>
   </div>

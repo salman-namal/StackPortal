@@ -21,6 +21,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.io.ByteArrayOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
@@ -56,6 +58,9 @@ public class PurchaseOrderController {
 
     public record Items(@NotNull UUID key, @Min(1) @Max(1000) int quantity,
                         @NotNull @Size(max=1000) List<@NotNull @Size(max=205) String> identifiers) {}
+    public record BulkArrivalLine(@Positive long lineId, @Valid @NotNull Items arrival) {}
+    public record BulkArrival(@NotEmpty @Size(max=100) List<@Valid @NotNull BulkArrivalLine> lines) {}
+    public record BulkDownload(@NotEmpty @Size(max=50) List<@NotNull @Positive Long> ids) {}
     public record Line(@NotBlank String barcode, @Min(1) @Max(1000) int quantity,
                        @NotNull @DecimalMin("0") @Digits(integer=12,fraction=2) BigDecimal cost,
                        String discountType, @DecimalMin("0") BigDecimal discountValue,
@@ -159,14 +164,38 @@ public class PurchaseOrderController {
         return tx.execute(status -> { post(id,lineId,arrival); return detail(id); });
     }
 
+    @PostMapping("/{id}/arrivals/all")
+    public Map<String,Object> receiveAll(@PathVariable long id,@Valid @RequestBody BulkArrival request) {
+        TenantContext.requireTenantId();
+        return tx.execute(s->{
+            String state=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);
+            if(!"ORDERED".equals(state)&&!"PARTIALLY_RECEIVED".equals(state))throw conflict("Only ordered or partially received orders can receive items");
+            var remaining=db.queryForList("SELECT id,quantity-received AS remaining FROM purchase_order_line WHERE order_id=? AND received<quantity FOR UPDATE",id);
+            var expected=new HashMap<Long,Integer>();for(var line:remaining)expected.put(((Number)line.get("id")).longValue(),((Number)line.get("remaining")).intValue());
+            var seen=new HashSet<Long>();for(var line:request.lines()){if(!seen.add(line.lineId())||!Objects.equals(expected.get(line.lineId()),line.arrival().quantity()))throw invalid("All remaining quantities must be included exactly once");}
+            if(expected.isEmpty()||seen.size()!=expected.size())throw invalid("All remaining items must be included");
+            for(var line:request.lines())post(id,line.lineId(),line.arrival());
+            return detail(id);
+        });
+    }
+
+    @PostMapping(value="/pdf/bulk",produces="application/zip")
+    public ResponseEntity<byte[]> downloadMany(@Valid @RequestBody BulkDownload request) throws Exception {
+        TenantContext.requireTenantId();var ids=new LinkedHashSet<>(request.ids());if(ids.size()!=request.ids().size())throw invalid("Duplicate orders are not allowed");
+        try(var bytes=new ByteArrayOutputStream();var zip=new ZipOutputStream(bytes)){
+            for(long id:ids){var order=detail(id);String filename=String.valueOf(order.get("poNumber")).replaceAll("[^A-Za-z0-9_-]","_")+"-"+id+".pdf";zip.putNextEntry(new ZipEntry(filename));zip.write(renderPdf(order));zip.closeEntry();}
+            zip.finish();return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"purchase-orders.zip\"").contentType(MediaType.parseMediaType("application/zip")).body(bytes.toByteArray());
+        }
+    }
+
     @PostMapping("/{id}/place")
     public Map<String,Object> place(@PathVariable long id) { TenantContext.requireTenantId(); return tx.execute(s->{String state=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);if(!"DRAFT".equals(state))throw conflict("Only draft purchase orders can be placed");db.update("UPDATE purchase_order SET status='ORDERED' WHERE id=?",id);return detail(id);}); }
 
     @PostMapping("/{id}/cancel")
-    public Map<String,Object> cancel(@PathVariable long id,@RequestBody(required=false) Map<String,String> request) { TenantContext.requireTenantId();return tx.execute(s->{String state=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);Integer received=db.queryForObject("SELECT coalesce(sum(received),0) FROM purchase_order_line WHERE order_id=?",Integer.class,id);if(!("DRAFT".equals(state)||"ORDERED".equals(state))||(received!=null&&received>0))throw conflict("Only unreceived draft or ordered purchase orders can be cancelled");db.update("UPDATE purchase_order SET status='CANCELLED',cancelled_at=now(),cancellation_reason=? WHERE id=?",text(request==null?null:request.get("reason")),id);return detail(id);}); }
+    public Map<String,Object> cancel(@PathVariable long id,@RequestBody(required=false) Map<String,String> request) { TenantContext.requireTenantId();return tx.execute(s->{String state=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);Integer received=db.queryForObject("SELECT coalesce(sum(received),0) FROM purchase_order_line WHERE order_id=?",Integer.class,id);if(!"ORDERED".equals(state)||(received!=null&&received>0))throw conflict("Only unreceived ordered purchase orders can be cancelled");db.update("UPDATE purchase_order SET status='CANCELLED',cancelled_at=now(),cancellation_reason=? WHERE id=?",text(request==null?null:request.get("reason")),id);return detail(id);}); }
 
     @PostMapping("/{id}/complete")
-    public Map<String,Object> complete(@PathVariable long id) { TenantContext.requireTenantId();return tx.execute(s->{String state=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);if(!"RECEIVED".equals(state))throw conflict("Only fully received purchase orders can be completed");var lines=db.queryForList("SELECT id,variant_id,received FROM purchase_order_line WHERE order_id=? FOR UPDATE",id);for(var line:lines){long lineId=((Number)line.get("id")).longValue();int qty=((Number)line.get("received")).intValue();int inserted=db.update("INSERT INTO stock_movement(purchase_order_id,purchase_order_line_id,variant_id,quantity,movement_type) VALUES(?,?,?,?, 'PURCHASE_ORDER_COMPLETION') ON CONFLICT(purchase_order_line_id,movement_type) DO NOTHING",id,lineId,((Number)line.get("variant_id")).longValue(),qty);if(inserted!=1)throw conflict("Inventory was already posted for this order line");db.update("UPDATE stock_unit SET status='AVAILABLE' WHERE arrival_id IN (SELECT id FROM purchase_arrival WHERE line_id=?) AND status='PENDING'",lineId);}db.update("UPDATE purchase_order SET status='COMPLETED',completed_at=now() WHERE id=?",id);return detail(id);}); }
+    public Map<String,Object> complete(@PathVariable long id) { TenantContext.requireTenantId();return tx.execute(s->{String state=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);if(!"RECEIVED".equals(state)&&!"PARTIALLY_RECEIVED".equals(state))throw conflict("Only received or partially received purchase orders can be completed");var lines=db.queryForList("SELECT id,variant_id,received FROM purchase_order_line WHERE order_id=? FOR UPDATE",id);boolean hasReceived=false;for(var line:lines){long lineId=((Number)line.get("id")).longValue();int qty=((Number)line.get("received")).intValue();if(qty==0)continue;hasReceived=true;int inserted=db.update("INSERT INTO stock_movement(purchase_order_id,purchase_order_line_id,variant_id,quantity,movement_type) VALUES(?,?,?,?, 'PURCHASE_ORDER_COMPLETION') ON CONFLICT(purchase_order_line_id,movement_type) DO NOTHING",id,lineId,((Number)line.get("variant_id")).longValue(),qty);if(inserted!=1)throw conflict("Inventory was already posted for this order line");int activated=db.update("UPDATE stock_unit SET status='AVAILABLE' WHERE arrival_id IN (SELECT id FROM purchase_arrival WHERE line_id=?) AND status='PENDING'",lineId);if(activated!=qty)throw conflict("Received stock does not match pending stock units; order was not completed");}if(!hasReceived)throw conflict("Receive at least one item before completing the order");db.update("UPDATE purchase_order SET status='COMPLETED',completed_at=now() WHERE id=?",id);return detail(id);}); }
 
     private void post(long id,long lineId,Items items) {
         String orderStatus=db.queryForObject("SELECT status FROM purchase_order WHERE id=? FOR UPDATE",String.class,id);
@@ -265,7 +294,6 @@ public class PurchaseOrderController {
             Integer arrivals=db.queryForObject("SELECT count(*) FROM purchase_arrival a JOIN purchase_order_line l ON l.id=a.line_id WHERE l.order_id=?",Integer.class,id);
             if("RECEIVED".equals(status)||"COMPLETED".equals(status)||(arrivals!=null&&arrivals>0))throw conflict("Purchase orders linked to stock receipts cannot be deleted or cancelled");
             if("DRAFT".equals(status)){db.update("DELETE FROM purchase_order_line WHERE order_id=?",id);db.update("DELETE FROM purchase_order WHERE id=?",id);return Map.of("action","deleted");}
-            if("ORDERED".equals(status)){db.update("UPDATE purchase_order SET status='CANCELLED' WHERE id=?",id);return Map.of("action","cancelled");}
             throw conflict("Only draft purchase orders can be deleted");
         });
     }
@@ -280,14 +308,16 @@ public class PurchaseOrderController {
     @SuppressWarnings("unchecked") private byte[] renderPdf(Map<String,Object> order) throws Exception {
         try(var document=new PDDocument();var out=new ByteArrayOutputStream()){
             PDPage page=new PDPage(PDRectangle.A4);document.addPage(page); PDPageContentStream cs=new PDPageContentStream(document,page); float y=800;
-            y=pdfText(cs,36,y,18,PDType1Font.HELVETICA_BOLD,"PURCHASE ORDER");
-            y=pdfText(cs,36,y-8,10,PDType1Font.HELVETICA,"StackFlow Inventory Management");
-            y=pdfText(cs,360,800,12,PDType1Font.HELVETICA_BOLD,String.valueOf(order.get("poNumber")));
-            y=pdfText(cs,360,780,9,PDType1Font.HELVETICA,"Status: "+label(String.valueOf(order.get("status"))));
+            cs.setNonStrokingColor(20,47,96);cs.addRect(0,768,595,74);cs.fill();cs.setNonStrokingColor(246,200,73);cs.addRect(0,764,595,4);cs.fill();cs.setNonStrokingColor(255,255,255);
+            y=pdfText(cs,36,811,10,PDType1Font.HELVETICA_BOLD,"STACK PORTAL  /  PURCHASING");
+            y=pdfText(cs,36,786,18,PDType1Font.HELVETICA_BOLD,"PURCHASE ORDER");
+            y=pdfText(cs,380,811,12,PDType1Font.HELVETICA_BOLD,String.valueOf(order.get("poNumber")));
+            y=pdfText(cs,380,790,9,PDType1Font.HELVETICA,"Status: "+label(String.valueOf(order.get("status"))));cs.setNonStrokingColor(0,0,0);
             y=pdfText(cs,36,750,10,PDType1Font.HELVETICA_BOLD,"Supplier: "+String.valueOf(order.get("supplier")));
             y=pdfText(cs,36,734,9,PDType1Font.HELVETICA,"Order date: "+String.valueOf(order.get("orderedAt"))+"    Expected delivery: "+String.valueOf(order.get("expectedDeliveryDate")));
-            y=710; String[] heads={"#","Product / SKU","Qty","Received","Unit cost","Discount","Tax","Line amount"}; float[] xs={36,55,260,300,350,415,470,515};
-            for(int i=0;i<heads.length;i++)pdfText(cs,xs[i],y,8,PDType1Font.HELVETICA_BOLD,heads[i]); y-=14;
+            y=700; String[] heads={"#","Product / SKU","Qty","Received","Unit cost","Discount","Tax","Line amount"}; float[] xs={36,55,260,300,350,415,470,515};
+            cs.setNonStrokingColor(20,47,96);cs.addRect(30,693,535,22);cs.fill();cs.setNonStrokingColor(255,255,255);
+            for(int i=0;i<heads.length;i++)pdfText(cs,xs[i],y,8,PDType1Font.HELVETICA_BOLD,heads[i]);cs.setNonStrokingColor(0,0,0); y-=20;
             int n=1; for(Map<String,Object> line:(List<Map<String,Object>>)order.get("lines")){
                 if(y<90){pdfFooter(cs,page,document.getNumberOfPages());cs.close();page=new PDPage(PDRectangle.A4);document.addPage(page);cs=new PDPageContentStream(document,page);y=800;for(int i=0;i<heads.length;i++)pdfText(cs,xs[i],y,8,PDType1Font.HELVETICA_BOLD,heads[i]);y-=14;}
                 pdfText(cs,xs[0],y,8,PDType1Font.HELVETICA,String.valueOf(n++)); pdfText(cs,xs[1],y,8,PDType1Font.HELVETICA,clip(String.valueOf(line.get("description"))+" / "+String.valueOf(line.get("sku")),32));
@@ -304,7 +334,7 @@ public class PurchaseOrderController {
     private static BigDecimal discount(BigDecimal amount,String type,BigDecimal value){BigDecimal v=zero(value);BigDecimal d="PERCENTAGE".equalsIgnoreCase(type)?amount.multiply(v).divide(BigDecimal.valueOf(100),8,RoundingMode.HALF_UP):v;if(d.compareTo(amount)>0)throw invalid("Discount cannot exceed its applicable amount");return money(d);}
     private static BigDecimal zero(BigDecimal n){return n==null?BigDecimal.ZERO:n;}
     private static BigDecimal money(BigDecimal n){return n.setScale(2,RoundingMode.HALF_UP);}
-    private static String normalStatus(String s){return "DRAFT".equalsIgnoreCase(s)?"DRAFT":"ORDERED";}
+    private static String normalStatus(String s){if(s==null || (!"DRAFT".equalsIgnoreCase(s) && !"ORDERED".equalsIgnoreCase(s))) throw invalid("Status must be DRAFT or ORDERED"); return s.toUpperCase(Locale.ROOT);}
     private static String taxName(String s){return s==null||s.isBlank()?"No tax":s;}
     private static String text(String s){return s==null?"":s.trim();}
 }

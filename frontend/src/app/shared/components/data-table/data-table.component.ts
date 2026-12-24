@@ -19,8 +19,9 @@ export class DataTableComponent implements OnChanges {
   @Input() loading = false; @Input() error: string | null = null;
   @Input() page = 0; @Input() pageSize = 10; @Input() totalElements = 0; @Input() totalPages = 0; @Input() first = true; @Input() last = true;
   @Input() searchValue = ''; @Input() sortBy = ''; @Input() sortDir: 'asc' | 'desc' = 'asc'; @Input() pageSizes = [10, 20, 50];
-  @Input() showCreate = true; @Input() actions: DataTableAction[] = []; @Input() showBulkDelete = false;
+  @Input() showCreate = true; @Input() actions: DataTableAction[] = []; @Input() showBulkDelete = false; @Input() showBulkDownload = false;
   @Output() pageChange = new EventEmitter<number>(); @Output() pageSizeChange = new EventEmitter<number>(); @Output() searchChange = new EventEmitter<string>(); @Output() sortChange = new EventEmitter<DataTableSortChange>(); @Output() filterChange = new EventEmitter<DataTableFilterChange>(); @Output() create = new EventEmitter<void>(); @Output() refresh = new EventEmitter<void>(); @Output() selectionChange = new EventEmitter<Record<string, unknown>[]>(); @Output() action = new EventEmitter<DataTableActionEvent>(); @Output() bulkDelete = new EventEmitter<Record<string, unknown>[]>();
+  @Output() bulkDownload = new EventEmitter<Record<string, unknown>[]>();
   readonly selectedKeys = new Set<string>();
   openActionKey: string | null = null;
 
@@ -49,6 +50,7 @@ export class DataTableComponent implements OnChanges {
   emitAction(action: DataTableAction, row: Record<string, unknown>): void { this.openActionKey = null; this.action.emit({ key: action.key, row }); }
   @HostListener('document:click') closeActionMenu(): void { this.openActionKey = null; }
   deleteSelection(): void { const selected = this.rows.filter(row => this.selectedKeys.has(this.keyFor(row))); if (selected.length) this.bulkDelete.emit(selected); }
+  downloadSelection(): void { const selected = this.rows.filter(row => this.selectedKeys.has(this.keyFor(row))); if (selected.length) this.bulkDownload.emit(selected); }
   trackByRow = (_: number, row: Record<string, unknown>): string => this.keyFor(row);
   private emitSelection(): void { this.selectionChange.emit(this.rows.filter(row => this.selectedKeys.has(this.keyFor(row)))); }
 }

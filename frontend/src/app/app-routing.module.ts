@@ -23,6 +23,10 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     children: [
       { path: '', component: DashboardOverviewComponent, pathMatch: 'full' },
+      { path: 'inventory', loadComponent: () => import('./features/inventory/inventory-dashboard.component').then(m => m.InventoryDashboardComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
+      { path: 'inventory/adjustments/create', loadComponent: () => import('./features/inventory/adjustments.component').then(m => m.AdjustmentsComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'create' } },
+      { path: 'inventory/adjustments/view/:id', loadComponent: () => import('./features/inventory/adjustments.component').then(m => m.AdjustmentsComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'view' } },
+      { path: 'inventory/adjustments', loadComponent: () => import('./features/inventory/adjustments.component').then(m => m.AdjustmentsComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'list' } },
       { path: 'purchase-orders/import', loadComponent: () => import('./features/purchasing/stock-import.component').then(m => m.StockImportComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'stores/create', loadComponent: () => import('./features/purchasing/supplier-store-form.component').then(m => m.SupplierStoreFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'stores/edit/:id', loadComponent: () => import('./features/purchasing/supplier-store-form.component').then(m => m.SupplierStoreFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },

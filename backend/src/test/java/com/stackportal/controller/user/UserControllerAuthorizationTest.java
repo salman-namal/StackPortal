@@ -9,9 +9,11 @@ class UserControllerAuthorizationTest {
 
     @Test
     void restrictsTenantUserManagementToTenantAdmins() {
-        PreAuthorize authorization = UserController.class.getAnnotation(PreAuthorize.class);
-
-        assertThat(authorization).isNotNull();
-        assertThat(authorization.value()).isEqualTo("hasRole('ADMIN')");
+        for (var method : UserController.class.getDeclaredMethods()) {
+            PreAuthorize authorization=method.getAnnotation(PreAuthorize.class);
+            assertThat(authorization).as(method.getName()).isNotNull();
+            if (java.util.Set.of("createUser","updateUser","getUser","deleteUser","updateStatus","listUsers").contains(method.getName()))
+                assertThat(authorization.value()).isEqualTo("hasRole('ADMIN')");
+        }
     }
 }

@@ -77,6 +77,11 @@ public class JwtService {
         return null;
     }
 
+    public long getCredentialVersion(String token) {
+        Object version = extractClaim(token, claims -> claims.get("credentialVersion"));
+        return version instanceof Number number ? number.longValue() : 0L;
+    }
+
     /**
      * Returns the authentication scope carried by a token.  Platform tokens
      * deliberately have no tenant id, while tenant tokens have a tenant id.

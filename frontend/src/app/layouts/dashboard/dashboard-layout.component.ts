@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
-import { AuthenticatedUser } from '../../core/models/auth.models';
 import { Router } from '@angular/router';
 import { RouterOutlet } from '@angular/router';
 import { NavbarComponent } from './navbar/navbar.component';
@@ -15,19 +14,17 @@ import { SidebarService } from '../../core/services/sidebar.service';
   styleUrl: './dashboard-layout.component.css'
 })
 export class DashboardComponent {
-  readonly user: AuthenticatedUser | null;
   sidebarOpen = false;
 
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
     readonly sidebarState: SidebarService
-  ) {
-    this.user = authService.getCurrentUser();
-  }
+  ) {}
 
   get userName(): string {
-    return this.user?.name || this.user?.username || 'User';
+    const user=this.authService.getCurrentUser();
+    return user?.name || user?.username || 'User';
   }
 
   toggleSidebar(): void {

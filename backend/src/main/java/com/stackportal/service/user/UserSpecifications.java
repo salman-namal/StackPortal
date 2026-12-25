@@ -1,6 +1,7 @@
 package com.stackportal.service.user;
 
 import com.stackportal.entity.tenant.User;
+import com.stackportal.entity.tenant.RoleName;
 import org.springframework.data.jpa.domain.Specification;
 
 public final class UserSpecifications {
@@ -8,10 +9,14 @@ public final class UserSpecifications {
     private UserSpecifications() {
     }
 
-    public static Specification<User> withFilters(String search, Boolean active, Boolean emailVerified) {
+    public static Specification<User> withFilters(String search, Boolean active, Boolean emailVerified, RoleName role) {
         return Specification.where(matchesSearch(search))
                 .and(hasActiveStatus(active))
-                .and(hasEmailVerifiedStatus(emailVerified));
+                .and(hasEmailVerifiedStatus(emailVerified)).and(hasRole(role));
+    }
+
+    private static Specification<User> hasRole(RoleName role) {
+        return (root, query, cb) -> role == null ? cb.conjunction() : cb.equal(root.join("roles").get("roleName"), role);
     }
 
     private static Specification<User> matchesSearch(String search) {

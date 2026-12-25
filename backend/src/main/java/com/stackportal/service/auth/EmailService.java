@@ -45,17 +45,10 @@ public class EmailService {
         mailSender.send(message);
     }
 
-    public void sendNewUserCredentials(String to, String name, String username, String temporaryPassword, String loginUrl) {
+    public void sendNewUserNotice(String to,String name,String username,String loginUrl) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(to);
-        message.setFrom(from);
-        message.setSubject("Your Stack Portal account");
-        message.setText("Hello " + name + ",\n\n"
-                + "Your Stack Portal account has been created.\n"
-                + "Username: " + username + "\n"
-                + "Email: " + to + "\n"
-                + "Temporary password: " + temporaryPassword + "\n\n"
-                + "Sign in at: " + loginUrl);
+        message.setTo(to);message.setFrom(from);message.setSubject("Your Stack Portal account");
+        message.setText("Hello " + name + ",\n\nYour Stack Portal account has been created.\nUsername: " + username + "\nSign in at: " + loginUrl + "\n\nContact your administrator for your initial password.");
         mailSender.send(message);
     }
 

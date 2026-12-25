@@ -214,6 +214,8 @@ public class AuthService {
 
         User user = token.getUser();
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setCredentialVersion(user.getCredentialVersion() + 1);
+        refreshTokenRepository.deleteByUser(user);
         userRepository.save(user);
 
         passwordResetTokenRepository.delete(token);
@@ -267,6 +269,7 @@ public class AuthService {
         claims.put("roles", roles);
         claims.put("tenantId", tenantId);
         claims.put("userId", user.getId());
+        claims.put("credentialVersion", user.getCredentialVersion());
         claims.put("role", roles.stream().findFirst().orElse("USER"));
 
         String accessToken = jwtService.generateAccessToken(user.getEmail(), claims);
@@ -304,7 +307,7 @@ public class AuthService {
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .username(user.getUsername())
+                .username(user.getAccountUsername())
                 .roles(tokens.getRoles())
                 .emailVerified(user.isEmailVerified())
                 .build();

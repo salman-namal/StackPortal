@@ -5,6 +5,7 @@ import com.stackportal.entity.master.TenantStatus;
 import com.stackportal.repository.master.TenantRepository;
 import com.stackportal.repository.master.PlatformUserRepository;
 import com.stackportal.service.user.UserService;
+import com.stackportal.entity.tenant.User;
 import com.stackportal.security.jwt.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -97,7 +98,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             TenantContext.setTenantId(tenantId);
 
-            UserDetails userDetails = userService.loadUserByUsername(username);
+            UserDetails userDetails;
+            try { userDetails = userService.loadUserByUsername(username); }
+            catch (org.springframework.security.core.userdetails.UsernameNotFoundException ex) {
+                writeError(response, HttpStatus.UNAUTHORIZED, "Session expired. Please sign in again.");
+                return;
+            }
+            if (userDetails instanceof User user && jwtService.getCredentialVersion(jwt) != user.getCredentialVersion()) {
+                writeError(response, HttpStatus.UNAUTHORIZED, "Session expired. Please sign in again.");
+                return;
+            }
             if (userDetails.isEnabled() && jwtService.isTokenValid(jwt, userDetails.getUsername())) {
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

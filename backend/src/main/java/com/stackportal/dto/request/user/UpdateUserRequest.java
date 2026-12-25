@@ -20,7 +20,13 @@ public class UpdateUserRequest {
 
     @NotBlank
     @Email
+    @Size(max = 150)
     private String email;
+
+    @Size(max = 75) private String firstName;
+    @Size(max = 75) private String lastName;
+    @Size(max = 30) @jakarta.validation.constraints.Pattern(regexp = "^[+0-9() -]*$") private String phone;
+    @Size(max = 500) private String address;
 
     private Boolean active;
 

@@ -20,11 +20,20 @@ public class CreateUserRequest {
 
     @NotBlank
     @Email
+    @Size(max = 150)
     private String email;
 
-    @Size(min = 8, max = 100)
+    @Size(max = 75) private String firstName;
+    @Size(max = 75) private String lastName;
+    @Size(max = 30) @jakarta.validation.constraints.Pattern(regexp = "^[+0-9() -]*$") private String phone;
+    @Size(max = 500) private String address;
+
+    @NotBlank
+    @Size(min = 8, max = 72)
+    @jakarta.validation.constraints.Pattern(regexp="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$",message="Use uppercase, lowercase and a number")
     private String password;
 
     private Set<String> roles;
+    private Boolean active;
 }
 

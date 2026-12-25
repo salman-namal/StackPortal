@@ -470,6 +470,9 @@ export class AuthService {
     this.roles$.next([]);
   }
 
+  clearLocalSession(): void { this.clearAuth(); }
+  updateStoredProfile(id:number,name:string):void { const user=this.getCurrentUser();if(user?.id===id){user.name=name;localStorage.setItem(this.userKey,JSON.stringify(user));} }
+
   private getAuthenticationScope(): 'PLATFORM' | 'TENANT' | null {
     const scope = localStorage.getItem(this.scopeKey);
     return scope === 'PLATFORM' || scope === 'TENANT' ? scope : null;

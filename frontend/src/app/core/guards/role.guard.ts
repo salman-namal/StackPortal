@@ -22,7 +22,7 @@ export class RoleGuard implements CanActivate {
         if (requiredRoles.some(r => userRoles.includes(r))) {
           return true;
         }
-        return this.router.parseUrl('/auth/login');
+        return this.router.parseUrl('/auth/unauthorized');
       })
     );
   }

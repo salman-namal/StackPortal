@@ -23,6 +23,7 @@ export class UsersService {
     if (query.search) params = params.set('search', query.search);
     if (query.active !== undefined) params = params.set('active', query.active);
     if (query.emailVerified !== undefined) params = params.set('emailVerified', query.emailVerified);
+    if (query.role) params = params.set('role', query.role);
     return this.http.get<ApiResponse<PageResponse<UserDto>>>(this.usersUrl, { params });
   }
 
@@ -31,7 +32,14 @@ export class UsersService {
   }
 
   get(id: number): Observable<ApiResponse<UserDto>> { return this.http.get<ApiResponse<UserDto>>(`${this.usersUrl}/${id}`); }
-  create(payload: { name: string; username: string; email: string; password?: string; roles: string[] }): Observable<ApiResponse<UserDto>> { return this.http.post<ApiResponse<UserDto>>(this.usersUrl, payload); }
-  update(id: number, payload: { name: string; username: string; email: string; active: boolean; roles: string[] }): Observable<ApiResponse<UserDto>> { return this.http.put<ApiResponse<UserDto>>(`${this.usersUrl}/${id}`, payload); }
+  create(payload: { name: string; username: string; email: string; password?: string; roles: string[]; active?:boolean; firstName?:string;lastName?:string;phone?:string;address?:string }): Observable<ApiResponse<UserDto>> { return this.http.post<ApiResponse<UserDto>>(this.usersUrl, payload); }
+  update(id: number, payload: { name: string; username: string; email: string; active: boolean; roles: string[];firstName?:string;lastName?:string;phone?:string;address?:string }): Observable<ApiResponse<UserDto>> { return this.http.put<ApiResponse<UserDto>>(`${this.usersUrl}/${id}`, payload); }
   setActive(id: number, active: boolean): Observable<ApiResponse<void>> { return this.http.patch<ApiResponse<void>>(`${this.usersUrl}/${id}/status`, {}, { params: new HttpParams().set('active', active) }); }
+  myProfile():Observable<ApiResponse<UserDto>>{return this.http.get<ApiResponse<UserDto>>(`${this.usersUrl}/me`);}
+  updateProfile(payload:{name:string;firstName:string;lastName:string;phone:string;address:string}):Observable<ApiResponse<UserDto>>{return this.http.put<ApiResponse<UserDto>>(`${this.usersUrl}/me`,payload);}
+  changePassword(currentPassword:string,newPassword:string):Observable<ApiResponse<void>>{return this.http.post<ApiResponse<void>>(`${this.usersUrl}/me/password`,{currentPassword,newPassword});}
+  picture():Observable<Blob>{return this.http.get(`${this.usersUrl}/me/picture`,{responseType:'blob'});}
+  uploadPicture(file:File):Observable<ApiResponse<UserDto>>{const data=new FormData();data.append('file',file);return this.http.post<ApiResponse<UserDto>>(`${this.usersUrl}/me/picture`,data);}
+  uploadUserPicture(id:number,file:File):Observable<ApiResponse<UserDto>>{const data=new FormData();data.append('file',file);return this.http.post<ApiResponse<UserDto>>(`${this.usersUrl}/${id}/picture`,data);}
+  userPicture(id:number):Observable<Blob>{return this.http.get(`${this.usersUrl}/${id}/picture`,{responseType:'blob'});}
 }

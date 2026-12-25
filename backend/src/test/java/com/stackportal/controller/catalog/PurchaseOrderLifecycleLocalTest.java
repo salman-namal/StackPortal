@@ -25,6 +25,10 @@ class PurchaseOrderLifecycleLocalTest {
             var source=new DriverManagerDataSource(scopedUrl,user,password);
             Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).locations("classpath:db/migration/tenant").load().migrate();
             var db=new JdbcTemplate(source);
+            db.update("INSERT INTO users(name,email,username,password,active,email_verified) VALUES ('User A','person@example.test','person','hash',true,true)");
+            assertThatThrownBy(()->db.update("INSERT INTO users(name,email,username,password,active,email_verified) VALUES ('User B','PERSON@example.test','other','hash',true,true)")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+            assertThatThrownBy(()->db.update("INSERT INTO users(name,email,username,password,active,email_verified) VALUES ('User B','other@example.test','PERSON','hash',true,true)")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+            assertThat(db.queryForObject("SELECT credential_version FROM users WHERE username='person'",Long.class)).isZero();
             db.update("INSERT INTO product(name,short_name,brand,model,primary_category_id) SELECT 'Test product','Test product','Test','Test',id FROM category WHERE name='Phone'");
             db.update("INSERT INTO product_variant(product_id,sku,barcode,cash_price,unit_id) SELECT id,'test-sku','test-barcode',100,(SELECT id FROM unit WHERE is_default) FROM product WHERE name='Test product'");
             db.update("INSERT INTO product(name,short_name,brand,model,primary_category_id) SELECT 'Second test product','Second','Test','Second',id FROM category WHERE name='Phone'");

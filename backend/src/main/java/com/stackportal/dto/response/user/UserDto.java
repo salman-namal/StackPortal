@@ -13,6 +13,11 @@ public class UserDto {
     private String name;
     private String username;
     private String email;
+    private String firstName;
+    private String lastName;
+    private String phone;
+    private String address;
+    private boolean hasProfilePicture;
     private boolean active;
     private boolean emailVerified;
     private Instant createdAt;

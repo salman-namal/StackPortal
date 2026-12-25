@@ -22,6 +22,17 @@ class JwtAuthenticationFilterTest {
     @AfterEach
     void clearTenantContext() {
         TenantContext.clear();
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void rejectsAnAccessTokenAfterCredentialVersionChanges() throws Exception {
+        JwtService jwt=mock(JwtService.class);UserService service=mock(UserService.class);TenantRepository tenants=mock(TenantRepository.class);
+        when(jwt.extractUsername("token")).thenReturn("user@example.com");when(jwt.getTenantIdFromToken("token")).thenReturn(42L);when(jwt.getCredentialVersion("token")).thenReturn(0L);
+        Tenant tenant=new Tenant();tenant.setStatus(TenantStatus.ACTIVE);when(tenants.findById(42L)).thenReturn(Optional.of(tenant));
+        com.stackportal.entity.tenant.User user=new com.stackportal.entity.tenant.User();user.setEmail("user@example.com");user.setActive(true);user.setEmailVerified(true);user.setCredentialVersion(1);when(service.loadUserByUsername("user@example.com")).thenReturn(user);
+        var filter=new JwtAuthenticationFilter(jwt,service,tenants,mock(PlatformUserRepository.class));var request=new MockHttpServletRequest("GET","/api/users/me");request.addHeader("Authorization","Bearer token");var response=new MockHttpServletResponse();
+        filter.doFilter(request,response,(a,b)->fail("Stale credential version must not reach controller"));assertThat(response.getStatus()).isEqualTo(401);
     }
 
     @Test

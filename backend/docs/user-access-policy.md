@@ -1,0 +1,9 @@
+# Tenant user access policy
+
+Platform `SUPER_ADMIN` is a separate platform account and cannot access tenant user APIs with a platform token. Tenant `ADMIN` manages tenant users. `MANAGER` and `USER` do not manage user accounts. Existing product and inventory permissions remain unchanged. POS-specific roles are deferred until their operations are implemented and an access matrix is approved.
+
+Tenant admins may assign `ADMIN`, `MANAGER`, and `USER` roles within their own tenant; tenant `SUPER_ADMIN` is not assignable through user management. Protected tenant users carrying `SUPER_ADMIN` cannot be modified, deactivated, or deleted by tenant user-management endpoints. An admin cannot alter their own roles, deactivate themselves, or delete themselves. At least one active, email-verified tenant administrator must remain. Mutations acquire the tenant's administrator role row lock before checking the count, to serialize concurrent changes.
+
+The user-management delete endpoint now deactivates the account instead of deleting it. Profile endpoints operate only on the authenticated tenant user; password changes revoke refresh tokens and advance the credential version so older access tokens stop working. Existing tenant transaction routing, authentication and JWT scope separation remain in use. Initial user passwords are not emailed.
+
+Migration V18 is required before this backend is enabled for a tenant. It adds profile fields and normalized unique indexes; existing case/whitespace duplicates must be resolved before migration. Review and back up every existing tenant independently. Do not restart a shared backend against unmigrated tenant schemas: the mapped entity requires these columns. Legacy JWTs without a credential version remain valid for unchanged version-zero accounts until their normal expiry.

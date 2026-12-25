@@ -8,6 +8,11 @@ export interface UserDto {
   createdAt: string;
   updatedAt: string;
   roles: string[];
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  hasProfilePicture?: boolean;
 }
 
 export interface UserQuery {
@@ -18,4 +23,5 @@ export interface UserQuery {
   sortDir: 'asc' | 'desc';
   active?: boolean;
   emailVerified?: boolean;
+  role?: string;
 }

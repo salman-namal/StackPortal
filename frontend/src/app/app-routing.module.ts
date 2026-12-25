@@ -26,6 +26,7 @@ const routes: Routes = [
       { path: 'pos', loadComponent: () => import('./features/sales/pos.component').then(m => m.PosComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'] } },
       { path: 'sales', loadComponent: () => import('./features/sales/orders.component').then(m => m.OrdersComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'] } },
       { path: 'sales/view/:id', loadComponent: () => import('./features/sales/sale-detail.component').then(m => m.SaleDetailComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'] } },
+      { path: 'profile', loadComponent: () => import('./features/users/pages/profile/user-profile.component').then(m => m.UserProfileComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'] } },
       { path: 'customers/create', loadComponent: () => import('./features/customers/customer-form.component').then(m => m.CustomerFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'customers/edit/:id', loadComponent: () => import('./features/customers/customer-form.component').then(m => m.CustomerFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'customers/view/:id', loadComponent: () => import('./features/customers/customer-form.component').then(m => m.CustomerFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'], readOnly: true } },

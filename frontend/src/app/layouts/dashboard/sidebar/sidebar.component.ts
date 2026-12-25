@@ -31,7 +31,7 @@ export class SidebarComponent {
   ];
   readonly operationsLinks: NavigationItem[] = [
     { label: 'Sales / POS', icon: 'check-square', tenantOnly: true, comingSoon: true },
-    { label: 'Customers', icon: 'users', tenantOnly: true, comingSoon: true },
+    { label: 'Customers', icon: 'users', tenantOnly: true, route: '/dashboard/customers' },
     { label: 'Installments & Recovery', icon: 'calendar', tenantOnly: true, comingSoon: true },
     { label: 'Accounts / Cashbook', icon: 'bar-chart', tenantOnly: true, comingSoon: true },
     { label: 'Reports', icon: 'file-chart', tenantOnly: true, comingSoon: true },

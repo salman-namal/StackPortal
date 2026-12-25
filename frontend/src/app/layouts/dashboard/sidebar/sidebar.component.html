@@ -13,7 +13,10 @@
     </details>
     <section *ngIf="visibleOperations.length" class="nav-group" aria-label="Operations">
       <span class="nav-group-label">Operations</span>
-      <button *ngFor="let link of visibleOperations" class="nav-link disabled" type="button" disabled [attr.data-tooltip]="link.label + ' — Coming soon'" [attr.aria-label]="link.label + ' — Coming soon'"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span><small>Soon</small></button>
+      <ng-container *ngFor="let link of visibleOperations">
+        <a *ngIf="!link.comingSoon" [routerLink]="link.route" routerLinkActive="active" [attr.data-tooltip]="link.label" [attr.aria-label]="link.label" (click)="close.emit()"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span></a>
+        <button *ngIf="link.comingSoon" class="nav-link disabled" type="button" disabled [attr.data-tooltip]="link.label + ' — Coming soon'" [attr.aria-label]="link.label + ' — Coming soon'"><app-dashboard-icon [name]="link.icon" /><span class="nav-label">{{ link.label }}</span><small>Soon</small></button>
+      </ng-container>
     </section>
     <section *ngIf="visibleAdministration.length" class="nav-group" aria-label="Administration">
       <span class="nav-group-label">Administration</span>

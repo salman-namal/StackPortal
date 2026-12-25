@@ -23,6 +23,10 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     children: [
       { path: '', component: DashboardOverviewComponent, pathMatch: 'full' },
+      { path: 'customers/create', loadComponent: () => import('./features/customers/customer-form.component').then(m => m.CustomerFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
+      { path: 'customers/edit/:id', loadComponent: () => import('./features/customers/customer-form.component').then(m => m.CustomerFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
+      { path: 'customers/view/:id', loadComponent: () => import('./features/customers/customer-form.component').then(m => m.CustomerFormComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'], readOnly: true } },
+      { path: 'customers', loadComponent: () => import('./features/customers/customers-list.component').then(m => m.CustomersListComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER','USER'] } },
       { path: 'inventory', loadComponent: () => import('./features/inventory/inventory-dashboard.component').then(m => m.InventoryDashboardComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'] } },
       { path: 'inventory/adjustments/create', loadComponent: () => import('./features/inventory/adjustments.component').then(m => m.AdjustmentsComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'create' } },
       { path: 'inventory/adjustments/view/:id', loadComponent: () => import('./features/inventory/adjustments.component').then(m => m.AdjustmentsComponent), canActivate: [RoleGuard], data: { roles: ['ADMIN','MANAGER'], page: 'view' } },

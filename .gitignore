@@ -18,7 +18,14 @@ logs/
 # Environment files (examples are safe to commit)
 backend/.env
 frontend/.env
+.env
+**/.env
 frontend/src/assets/env.js
+**/.env.*
+!**/.env.example
+backend/uploads/
+backups/
+*.dump
 
 # OS Files
 .DS_Store

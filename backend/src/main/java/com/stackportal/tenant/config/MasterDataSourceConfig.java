@@ -42,6 +42,9 @@ public class MasterDataSourceConfig {
     @Value("${app.datasource.master.max-lifetime:1800000}")
     private long maxLifetime;
 
+    @Value("${app.datasource.master.hibernate-ddl-auto:update}")
+    private String hibernateDdlAuto;
+
     @Bean
     @Primary
     @ConfigurationProperties("app.datasource.master")
@@ -94,7 +97,7 @@ public class MasterDataSourceConfig {
 
         properties.put(
                 "hibernate.hbm2ddl.auto",
-                "update"
+                hibernateDdlAuto
         );
 
         properties.put(

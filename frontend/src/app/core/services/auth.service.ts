@@ -481,7 +481,8 @@ export class AuthService {
   private isPlatformHost(): boolean {
     if (typeof window === 'undefined') return false;
     const hostname = window.location.hostname.toLowerCase();
-    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0';
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0'
+      || hostname === 'stackportal.salmansworkplace.workers.dev';
   }
 }
 

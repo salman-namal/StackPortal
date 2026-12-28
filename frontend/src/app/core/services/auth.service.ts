@@ -37,6 +37,7 @@ export class AuthService {
   private readonly rolesKey = 'roles';
   private readonly userKey = 'authenticated_user';
   private readonly scopeKey = 'authentication_scope';
+  private readonly tenantCodeKey = 'authentication_tenant_code';
   private readonly googleClientId = appConfig.googleClientId;
 
   private loggedIn$ = new BehaviorSubject<boolean>(this.hasValidToken());
@@ -45,15 +46,32 @@ export class AuthService {
   constructor(private http: HttpClient) {}
 
   login(email: string, password: string): Observable<LoginResponse> {
-    const platformLogin = this.isPlatformHost();
+    const requestedTenant = this.tenantCodeFromUrl();
+    const platformLogin = this.isPlatformHost() && !requestedTenant;
+    let headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    if (!platformLogin) {
+      const tenantCode = requestedTenant || this.resolveTenantCode();
+      if (tenantCode) headers = headers.set('X-Tenant-Code', tenantCode);
+      else {
+        const tenantId = this.resolveTenantId();
+        if (tenantId !== null) headers = headers.set('X-Tenant-ID', String(tenantId));
+      }
+    }
     return this.http
       .post<LoginResponse>(
         `${this.apiUrl}${platformLogin ? '/auth/platform/login' : '/auth/login'}`,
         { email, password },
-        { headers: this.buildAuthHeaders(!platformLogin) }
+        { headers }
       )
       .pipe(
-        tap(res => this.handleLoginSuccess(res, platformLogin ? 'PLATFORM' : 'TENANT'))
+        tap(res => {
+          if (res.success && res.data?.accessToken && res.data?.refreshToken && res.data.user) {
+            const tenantCode = requestedTenant || (!platformLogin ? this.resolveTenantCode() : null);
+            if (tenantCode) localStorage.setItem(this.tenantCodeKey, tenantCode);
+            else localStorage.removeItem(this.tenantCodeKey);
+          }
+          this.handleLoginSuccess(res, platformLogin ? 'PLATFORM' : 'TENANT');
+        })
       );
   }
 
@@ -179,10 +197,10 @@ export class AuthService {
 
   /** Supplies the current tenant context to protected API calls as well as auth calls. */
   tenantHeaders(): Record<string, string> {
-    if (this.getAuthenticationScope() === 'PLATFORM' || this.isPlatformHost()) {
+    if (this.getAuthenticationScope() === 'PLATFORM') {
       return {};
     }
-    const tenantCode = this.resolveTenantCode();
+    const tenantCode = localStorage.getItem(this.tenantCodeKey) || this.resolveTenantCode();
     const tenantId = this.resolveTenantId();
     if (tenantCode) return { 'X-Tenant-Code': tenantCode };
     if (tenantId !== null) return { 'X-Tenant-ID': String(tenantId) };
@@ -238,6 +256,12 @@ export class AuthService {
     const configuredTenant = (appConfig as { tenantCode?: string }).tenantCode;
 
     return configuredTenant?.trim() || null;
+  }
+
+  private tenantCodeFromUrl(): string | null {
+    if (typeof window === 'undefined') return null;
+    const code = new URLSearchParams(window.location.search).get('tenant')?.trim().toLowerCase();
+    return code && /^[a-z0-9-]{1,50}$/.test(code) ? code : null;
   }
 
   /**
@@ -465,6 +489,7 @@ export class AuthService {
     localStorage.removeItem(this.rolesKey);
     localStorage.removeItem(this.userKey);
     localStorage.removeItem(this.scopeKey);
+    localStorage.removeItem(this.tenantCodeKey);
 
     this.loggedIn$.next(false);
     this.roles$.next([]);

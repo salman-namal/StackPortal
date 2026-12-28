@@ -299,7 +299,7 @@ public class TenantService {
                 tenant.getId(),
                 tenant.getName(),
                 tenant.getCode(),
-                tenant.getLoginUrl(),
+                tenantLoginUrlService.loginUrl(tenant.getCode()),
                 tenant.getLogo(),
                 tenant.getLogoId(),
                 tenant.getAdminName(),

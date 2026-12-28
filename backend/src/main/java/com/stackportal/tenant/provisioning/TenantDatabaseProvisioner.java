@@ -166,8 +166,11 @@ public class TenantDatabaseProvisioner {
         try (Connection conn = masterDataSource.getConnection()) {
             String masterUrl = conn.getMetaData().getURL();
             // masterUrl looks like: jdbc:postgresql://host:5432/masterdb
-            int lastSlash = masterUrl.lastIndexOf('/');
-            return masterUrl.substring(0, lastSlash + 1) + dbName;
+            int query = masterUrl.indexOf('?');
+            String base = query >= 0 ? masterUrl.substring(0, query) : masterUrl;
+            int lastSlash = base.lastIndexOf('/');
+            return base.substring(0, lastSlash + 1) + dbName
+                    + (query >= 0 ? masterUrl.substring(query) : "");
         } catch (Exception ex) {
             throw new TenantProvisioningException(
                     "Could not determine JDBC URL for tenant DB: " + ex.getMessage(), ex);

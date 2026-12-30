@@ -1,4 +1,5 @@
 <app-auth-layout title="Sign in" subtitle="Welcome back! Please sign in to continue.">
+  <p class="environment-label">Main Testing Environment</p>
   <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
     <div *ngIf="errorMessage" class="form-error main-error" role="alert">
       {{ errorMessage }}

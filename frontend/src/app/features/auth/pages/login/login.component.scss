@@ -2,3 +2,14 @@
   display: block;
   width: 100%;
 }
+
+.environment-label {
+  display: inline-block;
+  margin: 0 0 1rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  color: var(--auth-text, inherit);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

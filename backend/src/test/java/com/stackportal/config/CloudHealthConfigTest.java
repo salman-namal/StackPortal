@@ -4,6 +4,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
 class CloudHealthConfigTest {
+    @Test void healthIncludesTestingEnvironment() {
+        assertThat(new CloudHealthConfig.HealthController().health())
+                .containsEntry("status", "UP")
+                .containsEntry("environment", "main-testing");
+    }
     @Test void requiresExplicitHttpsOrigins() {
         var config = new CloudHealthConfig();
         assertThatCode(() -> config.cloudOriginValidator("https://example.pages.dev,https://shop.example.com"))

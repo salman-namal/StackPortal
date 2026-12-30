@@ -53,6 +53,8 @@ public class CloudHealthConfig {
     @RestController
     @Profile("cloud")
     static class HealthController {
-        @GetMapping("/healthz") Map<String,String> health() { return Map.of("status", "UP"); }
+        @GetMapping("/healthz") Map<String,String> health() {
+            return Map.of("status", "UP", "environment", "main-testing");
+        }
     }
 }
